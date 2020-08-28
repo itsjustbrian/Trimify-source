@@ -9,15 +9,22 @@ import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector.ConnectionListener
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.PlayerState
+import kotlinx.coroutines.*
 import java.util.*
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 
-//import android.os.Handler;
-//import android.os.HandlerThread;
-//import android.os.Looper;
+
 class SpotifyControllerService : Service() {
     private var mSpotifyAppRemote: SpotifyAppRemote? = null
     var playbackRangesMap = HashMap<String, PlaybackRange>()
+    private lateinit var playbackRangeDao: PlaybackRangeDao
+
+    var currentTrackURI = ""
+    var processingTrackChange = false
+    var playbackStatePollActive = false
+    var playbackStatePoll = Timer()
+    var lastPlayerState: PlayerState? = null
 
 
     //AppDatabase db;
@@ -54,8 +61,7 @@ class SpotifyControllerService : Service() {
 //        serviceLooper = thread.getLooper();
 //        serviceHandler = new ServiceHandler(serviceLooper);
 
-//        AppDatabase db = Room.databaseBuilder(getApplicationContext(),
-//                AppDatabase.class, "app-database").build();
+        playbackRangeDao = AppDatabase.getDatabase(application).playbackRangeDao()
     }
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
@@ -66,6 +72,14 @@ class SpotifyControllerService : Service() {
 //        Message msg = serviceHandler.obtainMessage();
 //        msg.arg1 = startId;
 //        serviceHandler.sendMessage(msg);
+
+        // load data
+        runBlocking {
+            val playbackRanges = playbackRangeDao.getAll()
+            for (playbackRange in playbackRanges) {
+                playbackRangesMap[playbackRange.trackUID] = playbackRange
+            }
+        }
 
         // Set the connection parameters
         val connectionParams = ConnectionParams.Builder(CLIENT_ID)
@@ -95,65 +109,83 @@ class SpotifyControllerService : Service() {
     }
 
     private fun connected() {
-        var currentTrackURI = ""
-        var processingTrackChange = false
-        var playbackStatePollActive = false
-        var playbackStatePoll = Timer()
-        var lastPlayerState: PlayerState? = null
+
+        val debouncedCallback = debounce<PlayerState>(100, Dispatchers.Default) { processPlayerState(it) }
 
         // Subscribe to PlayerState
-        mSpotifyAppRemote?.run { playerApi.subscribeToPlayerState().setEventCallback { playerState: PlayerState ->
-            val track = playerState.track
-            if (track != null && (currentTrackURI != track.uri || playerState.playbackPosition <= 100 && !processingTrackChange)) {
-                processingTrackChange = false
-                currentTrackURI = track.uri
+        mSpotifyAppRemote?.run { playerApi.subscribeToPlayerState().setEventCallback(debouncedCallback) }
+    }
 
-                // check map
-                //playbackRange = db.playbackRangeDao().get(track.uri);
-                val playbackRange = playbackRangesMap[track.uri]
-
-                // seek player
-                if (playbackRange != null) {
-                    if (playerState.playbackPosition <= 100) {
-                        val immutableLastPlayerState = lastPlayerState
-                        val lastPositionSeconds = ((immutableLastPlayerState?.playbackPosition ?: 0) / 1000.0).roundToInt()
-
-                        // Go to previous track if last position is within 3 seconds of start of playback range
-                        if (immutableLastPlayerState != null &&
-                                playerState.track.uri == immutableLastPlayerState.track.uri &&
-                                playbackRange.start > 0 && lastPositionSeconds >= playbackRange.start &&
-                                lastPositionSeconds < playbackRange.start + 3) {
-                            playerApi.skipPrevious()
-                            processingTrackChange = true
-                        } else {
-                            playerApi.seekTo(playbackRange.start * 1000.toLong())
-                        }
-                    }
-
-                    // start poll
-                    if (!playbackStatePollActive) {
-                        playbackStatePoll.scheduleAtFixedRate(object : TimerTask() {
-                            override fun run() {
-                                playerApi.playerState.setResultCallback { playerState: PlayerState ->
-                                    if (playerState.playbackPosition >= playbackRange.end * 1000) {
-                                        //Log.d("main activity", "skipping outro");
-                                        playerApi.skipNext()
-                                    }
-                                    lastPlayerState = playerState
-                                }
-                            }
-                        }, 0, 1000)
-                        playbackStatePollActive = true
-                    }
-                } else {
-                    playbackStatePoll.cancel()
-                    playbackStatePoll = Timer()
-                    playbackStatePollActive = false
+    fun <T> debounce(delayMs: Long = 500L,
+                     coroutineContext: CoroutineContext,
+                     f: (T) -> Unit): (T) -> Unit {
+        var debounceJob: Job? = null
+        return { param: T ->
+            if (debounceJob?.isCompleted != false) {
+//                debounceJob.invokeOnCompletion {
+//
+//                }
+                debounceJob = CoroutineScope(coroutineContext).launch {
+                    delay(delayMs)
+                    f(param)
                 }
             }
-            lastPlayerState = playerState
-        }}
+        }
     }
+
+    private fun processPlayerState(playerState: PlayerState) { mSpotifyAppRemote?.run {
+        println("${playerState.playbackPosition} ${playerState.track.name}")
+
+        val track = playerState.track
+        if (track != null && (currentTrackURI != track.uri || playerState.playbackPosition <= 1000 && !processingTrackChange)) {
+            processingTrackChange = false
+            currentTrackURI = track.uri
+
+            // check map
+            //val playbackRange = playbackRangeDao.get(track.uri)
+            val playbackRange = playbackRangesMap[track.uri]
+
+            // seek player
+            if (playbackRange != null) {
+                if (playerState.playbackPosition <= 100) {
+                    val immutableLastPlayerState = lastPlayerState
+                    val lastPositionSeconds = ((immutableLastPlayerState?.playbackPosition ?: 0) / 1000.0).roundToInt()
+
+                    // Go to previous track if last position is within 3 seconds of start of playback range
+                    if (immutableLastPlayerState != null &&
+                            playerState.track.uri == immutableLastPlayerState.track.uri &&
+                            playbackRange.start > 0 && lastPositionSeconds >= playbackRange.start &&
+                            lastPositionSeconds < playbackRange.start + 4) {
+                        playerApi.skipPrevious()
+                        processingTrackChange = true
+                    } else {
+                        playerApi.seekTo(playbackRange.start * 1000.toLong())
+                    }
+                }
+
+                // start poll
+                if (!playbackStatePollActive) {
+                    playbackStatePoll.scheduleAtFixedRate(object : TimerTask() {
+                        override fun run() {
+                            playerApi.playerState.setResultCallback { playerState: PlayerState ->
+                                if (playerState.playbackPosition >= playbackRange.end * 1000) {
+                                    println("skipping outro ${playbackRange.end}")
+                                    playerApi.skipNext()
+                                }
+                                lastPlayerState = playerState
+                            }
+                        }
+                    }, 0, 1000)
+                    playbackStatePollActive = true
+                }
+            } else {
+                playbackStatePoll.cancel()
+                playbackStatePoll = Timer()
+                playbackStatePollActive = false
+            }
+        }
+        lastPlayerState = playerState
+    }}
 
     override fun onBind(intent: Intent): IBinder? {
         // We don't provide binding, so return null

@@ -8,12 +8,15 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.room.Room
 import com.google.android.material.slider.RangeSlider
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector.ConnectionListener
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.PlayerState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import java.util.*
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -29,7 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var startEndSeek: RangeSlider
     private lateinit var albumCoverView: ImageView
 
-    private lateinit var db: AppDatabase
+    private lateinit var playbackRangeDao: PlaybackRangeDao
 
     // More stuff
     //    Timer playbackStatePoll = null;
@@ -59,8 +62,7 @@ class MainActivity : AppCompatActivity() {
             formattedTime
         }
 
-        db = Room.databaseBuilder(applicationContext,
-                AppDatabase::class.java, "app-database").build()
+        playbackRangeDao = AppDatabase.getDatabase(application).playbackRangeDao()
 
         val intent = Intent(this, SpotifyControllerService::class.java)
         startService(intent)
@@ -79,7 +81,6 @@ class MainActivity : AppCompatActivity() {
                 object : ConnectionListener {
                     override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
                         mSpotifyAppRemote = spotifyAppRemote
-                        Log.d("MainActivity", "Connected! Yay!")
 
                         // Now you can start interacting with App Remote
                         connected()
@@ -106,24 +107,38 @@ class MainActivity : AppCompatActivity() {
                 onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
                 currentTrackURI = track.uri
                 val trackDurationSeconds = (track.duration / 1000.0).roundToInt()
-                Log.d("main", "fuck off")
-                val playbackRange = db.playbackRangeDao().get(track.uri)
-                Log.d("main", "fuck off")
-                Log.d("main", "hi there " + playbackRange.toString())
+                //val playbackRange = playbackRangeDao.get(track.uri)
+                //println("playbackrange $playbackRange")
+                //Log.d("main", "hi there $playbackRange")
                 // check map
-                //playbackRange = playbackRangesMap[track.uri];
+                //val playbackRange = playbackRangesMap[track.uri];
 
                 // update UI
                 trackName.text = track.name
                 trackArtist.text = track.artist.name
-                startEndSeek.valueTo = trackDurationSeconds.toFloat()
+
+                CoroutineScope(Dispatchers.Default).launch {
+                    val playbackRange = playbackRangeDao.get(track.uri)
+                    //println("Playbackrange: ${playbackRange?.trackUID} ${playbackRange?.start} ${playbackRange?.end}")
+                    startEndSeek.valueTo = trackDurationSeconds.toFloat()
+                    if (playbackRange != null && playbackRange.start >= 0 &&
+                            playbackRange.end <= trackDurationSeconds &&
+                            playbackRange.start < playbackRange.end) {
+                        startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
+                    } else {
+                        startEndSeek.setValues(0.0F, trackDurationSeconds.toFloat())
+                    }
+                }
 
                 // app crashed at one point from out of bounds values
-                if (playbackRange != null && playbackRange.start >= 0 &&
-                        playbackRange.end <= trackDurationSeconds &&
-                        playbackRange.start < playbackRange.end) {
-                    startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
-                }
+//                if (playbackRange != null && playbackRange.start >= 0 &&
+//                        playbackRange.end <= trackDurationSeconds &&
+//                        playbackRange.start < playbackRange.end) {
+//                    startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
+//                } else {
+//                    startEndSeek.setValues(0.0F, trackDurationSeconds.toFloat())
+//                }
+
                 imagesApi.getImage(track.imageUri).setResultCallback {
                     albumCoverBitmap: Bitmap? -> albumCoverView.setImageBitmap(albumCoverBitmap)
                 }
@@ -131,9 +146,12 @@ class MainActivity : AppCompatActivity() {
                 // start listening for input
                 onSeekValueChanged = RangeSlider.OnChangeListener { slider: RangeSlider, _, fromUser: Boolean ->
                     if (fromUser) {
-                        db.playbackRangeDao().insert(PlaybackRange(track.uri,
-                                Math.round(slider.values[0]),
-                                Math.round(slider.values[1])))
+                        GlobalScope.launch(Dispatchers.IO) {
+                            playbackRangeDao.insert(PlaybackRange(track.uri,
+                                    Math.round(slider.values[0]),
+                                    Math.round(slider.values[1])))
+                        }
+
                         //                                playbackRangesMap.put(currentTrackURI, new PlaybackRange(track.uri,
 //                                        Math.round(slider.getValues().get(0)),
 //                                        Math.round(slider.getValues().get(1))));
