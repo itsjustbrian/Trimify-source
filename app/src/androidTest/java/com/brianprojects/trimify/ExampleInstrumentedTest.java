@@ -1,4 +1,4 @@
-package com.brianprojects.outrobegone;
+package com.brianprojects.trimify;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

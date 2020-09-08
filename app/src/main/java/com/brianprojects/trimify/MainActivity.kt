@@ -1,30 +1,26 @@
-package com.brianprojects.outrobegone
+package com.brianprojects.trimify
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.slider.RangeSlider
-import com.spotify.android.appremote.api.ConnectionParams
-import com.spotify.android.appremote.api.Connector.ConnectionListener
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import java.util.*
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 // My imports
 class MainActivity : AppCompatActivity() {
 
-    private var mSpotifyAppRemote: SpotifyAppRemote? = null
+    private var spotifyAppRemote: SpotifyAppRemote? = null
 
     // Declare layout items
     private lateinit var trackName: TextView
@@ -33,15 +29,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var albumCoverView: ImageView
 
     private lateinit var playbackRangeDao: PlaybackRangeDao
-
-    // More stuff
-    //    Timer playbackStatePoll = null;
-    var playbackRangesMap = HashMap<String, PlaybackRange>()
-    //var playbackRange: PlaybackRange? = null
-
-
-    //    PlayerState lastPlayerState = null;
-    //    boolean processingTrackChange = false;
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,35 +50,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         playbackRangeDao = AppDatabase.getDatabase(application).playbackRangeDao()
-
-        val intent = Intent(this, SpotifyControllerService::class.java)
-        startService(intent)
+        
+        actionOnService(Actions.START)
     }
 
     override fun onStart() {
         super.onStart()
 
-        // Set the connection parameters
-        val connectionParams = ConnectionParams.Builder(CLIENT_ID)
-                .setRedirectUri(REDIRECT_URI)
-                .showAuthView(true)
-                .build()
-        SpotifyAppRemote.disconnect(mSpotifyAppRemote)
-        SpotifyAppRemote.connect(this, connectionParams,
-                object : ConnectionListener {
-                    override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
-                        mSpotifyAppRemote = spotifyAppRemote
+        CoroutineScope(Dispatchers.Main).launch {
+            spotifyAppRemote = SpotifyAppRemoteSingleton.getConnection(application)
+            connected()
+        }
 
-                        // Now you can start interacting with App Remote
-                        connected()
-                    }
-
-                    override fun onFailure(throwable: Throwable) {
-                        Log.e("MainActivity", throwable.message, throwable)
-
-                        // Something went wrong when attempting to connect! Handle errors here
-                    }
-                })
     }
 
     private fun connected() {
@@ -99,19 +69,14 @@ class MainActivity : AppCompatActivity() {
         var currentTrackURI = ""
 
         // Subscribe to PlayerState
-        mSpotifyAppRemote?.run { playerApi.subscribeToPlayerState().setEventCallback { playerState: PlayerState ->
+        spotifyAppRemote?.run { playerApi.subscribeToPlayerState().setEventCallback { playerState: PlayerState ->
             val track = playerState.track
+            val trackDurationSeconds = (track.duration / 1000.0).roundToInt()
             if (track != null && currentTrackURI != track.uri) {
 
                 // don't want to process input while track is changing
                 onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
                 currentTrackURI = track.uri
-                val trackDurationSeconds = (track.duration / 1000.0).roundToInt()
-                //val playbackRange = playbackRangeDao.get(track.uri)
-                //println("playbackrange $playbackRange")
-                //Log.d("main", "hi there $playbackRange")
-                // check map
-                //val playbackRange = playbackRangesMap[track.uri];
 
                 // update UI
                 trackName.text = track.name
@@ -119,7 +84,6 @@ class MainActivity : AppCompatActivity() {
 
                 CoroutineScope(Dispatchers.Default).launch {
                     val playbackRange = playbackRangeDao.get(track.uri)
-                    //println("Playbackrange: ${playbackRange?.trackUID} ${playbackRange?.start} ${playbackRange?.end}")
                     startEndSeek.valueTo = trackDurationSeconds.toFloat()
                     if (playbackRange != null && playbackRange.start >= 0 &&
                             playbackRange.end <= trackDurationSeconds &&
@@ -130,15 +94,6 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                // app crashed at one point from out of bounds values
-//                if (playbackRange != null && playbackRange.start >= 0 &&
-//                        playbackRange.end <= trackDurationSeconds &&
-//                        playbackRange.start < playbackRange.end) {
-//                    startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
-//                } else {
-//                    startEndSeek.setValues(0.0F, trackDurationSeconds.toFloat())
-//                }
-
                 imagesApi.getImage(track.imageUri).setResultCallback {
                     albumCoverBitmap: Bitmap? -> albumCoverView.setImageBitmap(albumCoverBitmap)
                 }
@@ -146,15 +101,18 @@ class MainActivity : AppCompatActivity() {
                 // start listening for input
                 onSeekValueChanged = RangeSlider.OnChangeListener { slider: RangeSlider, _, fromUser: Boolean ->
                     if (fromUser) {
-                        GlobalScope.launch(Dispatchers.IO) {
-                            playbackRangeDao.insert(PlaybackRange(track.uri,
-                                    Math.round(slider.values[0]),
-                                    Math.round(slider.values[1])))
+                        val start = Math.round(slider.values[0])
+                        val end = Math.round(slider.values[1])
+                        CoroutineScope(Dispatchers.IO).launch {
+                            if (start == 0 && end == trackDurationSeconds) {
+                                val playbackRange = playbackRangeDao.get(track.uri)
+                                if (playbackRange != null) {
+                                    playbackRangeDao.delete(playbackRange)
+                                }
+                            } else {
+                                playbackRangeDao.insert(PlaybackRange(track.uri, start, end))
+                            }
                         }
-
-                        //                                playbackRangesMap.put(currentTrackURI, new PlaybackRange(track.uri,
-//                                        Math.round(slider.getValues().get(0)),
-//                                        Math.round(slider.getValues().get(1))));
                     }
                 }
                 startEndSeek.addOnChangeListener(onSeekValueChanged)
@@ -162,8 +120,18 @@ class MainActivity : AppCompatActivity() {
         }}
     }
 
-    override fun onStop() {
-        super.onStop()
-        SpotifyAppRemote.disconnect(mSpotifyAppRemote)
+    private fun actionOnService(action: Actions) {
+        if (getServiceState(this) == ServiceState.STOPPED && action == Actions.STOP) return
+        Intent(this, SpotifyControllerService::class.java).also {
+            it.action = action.name
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                println("Starting the service in >=26 Mode")
+                startForegroundService(it)
+                return
+            }
+            println("Starting the service in < 26 Mode")
+            startService(it)
+        }
     }
+
 }
