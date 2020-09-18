@@ -1,4 +1,11 @@
 <resources>
     <string name="app_name">Trimify</string>
     <string name="album_cover">Album cover</string>
+    <string name="live">Live</string>
+    <string name="controller">Controller</string>
+    <string name="trimmed_tracks">My Trimmed Tracks</string>
+    <string name="content_description_trimmed_tracks">List of my trimmed tracks</string>
+    <string name="channel_name">Persistent notification</string>
+    <string name="service_notification_text">Tap to open</string>
+    <string name="service_notification_title">Trimify controller</string>
 </resources>

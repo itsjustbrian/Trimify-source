@@ -1,5 +1,6 @@
 package com.brianprojects.trimify
 
+import androidx.lifecycle.LiveData
 import androidx.room.*
 
 @Dao
@@ -9,7 +10,7 @@ interface PlaybackRangeDao {
     suspend fun get(trackUID: String): PlaybackRange?
 
     @Query("SELECT * FROM playbackrange")
-    suspend fun getAll(): List<PlaybackRange>
+    fun getAll(): LiveData<List<PlaybackRange>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(playbackRange: PlaybackRange)

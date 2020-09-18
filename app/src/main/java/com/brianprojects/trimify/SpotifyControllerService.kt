@@ -5,32 +5,25 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import android.widget.Toast
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.PlayerState
-import kotlinx.coroutines.*
-import java.util.*
-import kotlin.coroutines.CoroutineContext
-import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 
 class SpotifyControllerService : Service() {
-    val CHANNEL_ID = "SpotifyControllerServiceChannel"
+    val CHANNEL_ID = "PersistentNotification"
 
     private var isServiceStarted = false
     private var spotifyAppRemote: SpotifyAppRemote? = null
     private lateinit var playbackRangeDao: PlaybackRangeDao
 
-    var processingTrackChange = false
-    var playbackStatePoll = Timer()
     var lastPlayerState: PlayerState? = null
-    var currentPlayerState: PlayerState? = null
-
-    val debouncedPlayerStateCallback = debounce<PlayerState>(100, Dispatchers.Default) { playerState ->
-        CoroutineScope(Dispatchers.Default).launch {
-            processPlayerState(playerState)
-        }
-    }
+    var currentPlaybackRange: PlaybackRange? = null
+    var processingTrackChange = false
+    var introSkipped = false
 
     override fun onCreate() {
         startForeground(1, createNotification())
@@ -61,34 +54,43 @@ class SpotifyControllerService : Service() {
     }
 
     override fun onDestroy() {
-        SpotifyAppRemoteSingleton.disconnect()
-        Toast.makeText(this, "service done", Toast.LENGTH_SHORT).show()
+        SpotifyAppRemoteSingleton.disconnect(baseContext)
     }
 
     private fun startService() {
         if (isServiceStarted) return
         println("Starting the foreground service task")
-        Toast.makeText(this, "Service starting its task", Toast.LENGTH_SHORT).show()
         isServiceStarted = true
         setServiceState(this, ServiceState.STARTED)
 
-        CoroutineScope(Dispatchers.Default).launch {
-            while (isServiceStarted) {
-                launch(Dispatchers.Main) {
-                    if (!SpotifyAppRemoteSingleton.isConnected()) {
-                        spotifyAppRemote = SpotifyAppRemoteSingleton.getConnection(application)
-                        spotifyAppRemote?.run { playerApi.subscribeToPlayerState().setEventCallback(debouncedPlayerStateCallback) }
-                    }
+        pollSpotifyState()
+        SpotifyAppRemoteSingleton.onDisconnect(baseContext) {
+            pollSpotifyState()
+        }
+    }
+
+    private fun pollSpotifyState() {
+        CoroutineScope(Dispatchers.Main).launch {
+            spotifyAppRemote = SpotifyAppRemoteSingleton.getConnection(baseContext)
+
+            launch(Dispatchers.Default) {
+                while (isServiceStarted && SpotifyAppRemoteSingleton.isConnected()) {
+                    spotifyAppRemote?.run { playerApi.playerState.setResultCallback { playerState ->
+                        //println("Got player state: ${playerState}")
+                        CoroutineScope(Dispatchers.Default).launch {
+                            processPlayerState(playerState)
+                            lastPlayerState = playerState
+                        }
+                    }}
+                    delay(250)
                 }
-                delay(1000)
             }
         }
     }
 
     private fun stopService() {
-        println("Stopping the foreground service")
-        Toast.makeText(this, "Service stopping", Toast.LENGTH_SHORT).show()
-        SpotifyAppRemoteSingleton.disconnect()
+        println("Stopping service")
+        SpotifyAppRemoteSingleton.disconnect(baseContext)
         try {
             stopForeground(true)
             stopSelf()
@@ -101,57 +103,44 @@ class SpotifyControllerService : Service() {
 
     @Synchronized private suspend fun processPlayerState(playerState: PlayerState) { spotifyAppRemote?.run {
         val track = playerState.track ?: return
-        val trackDurationSeconds = (track.duration / 1000.0).roundToInt()
 
-        //println("${playerState.playbackPosition} ${playerState.track.name}")
-        val playbackRange = playbackRangeDao.get(track.uri)
-
-        //println("current last track ${lastPlayerState?.track?.name}")
-        if (currentPlayerState?.track?.uri != track.uri) {
-            currentPlayerState = playerState
+        if (track.uri != lastPlayerState?.track?.uri) {
             processingTrackChange = false
-            playbackStatePoll.cancel()
+            introSkipped = false
+            currentPlaybackRange = playbackRangeDao.get(track.uri)
+        }
 
-            if (playbackRange != null) {
-                if (playbackRange.end < trackDurationSeconds) {
-                    playbackStatePoll = Timer()
-                    playbackStatePoll.scheduleAtFixedRate(object : TimerTask() {
-                        override fun run() {
-                            playerApi.playerState.setResultCallback { playerState: PlayerState ->
-                                if (playerState.playbackPosition >= playbackRange.end * 1000) {
-                                    //println("skipping outro ${playbackRange.end}")
-                                    processingTrackChange = true
-                                    playerApi.skipNext()
-                                }
-                                lastPlayerState = playerState
-                            }
-                        }
-                    }, 0, 1000)
-                }
+        val playbackRange: PlaybackRange? = currentPlaybackRange
 
-                //println("skipping intro ${playbackRange.start}")
-                if (playbackRange.start > 0) {
-                    playerApi.seekTo(playbackRange.start * 1000.toLong())
-                }
+        if (processingTrackChange || playbackRange == null) return
+
+        if (playbackRange.start > 0) {
+            if (!introSkipped) {
+                introSkipped = true
+                playerApi.seekTo(playbackRange.start)
+                return
             }
 
-        } else if (playbackRange != null && !processingTrackChange && playerState.playbackPosition <= 100) {
-            val immutableLastPlayerState = lastPlayerState
-            val lastPositionSeconds = ((immutableLastPlayerState?.playbackPosition ?: 0) / 1000.0).roundToInt()
-
-            // Go to previous track if last position is within 3 seconds of start of playback range
-            if (track.uri == immutableLastPlayerState?.track?.uri &&
-                    playbackRange.start > 0 && lastPositionSeconds >= playbackRange.start &&
-                    lastPositionSeconds < playbackRange.start + 3) {
-                processingTrackChange = true
-                playerApi.skipPrevious()
-            } else {
-                //println("skipping intro ${playbackRange.start}")
-                playerApi.seekTo(playbackRange.start * 1000.toLong())
+            val lastPosition = lastPlayerState?.playbackPosition ?: 0
+            if (playerState.playbackPosition < 1000 &&
+                    track.uri == lastPlayerState?.track?.uri &&
+                    lastPosition >= playbackRange.start) {
+                // Go to previous track if last position is within 3 seconds of start of playback range
+                // otherwise, go back to start of playback range
+                if (lastPosition < playbackRange.start + 3000) {
+                    processingTrackChange = true
+                    playerApi.skipPrevious()
+                } else {
+                    introSkipped = false
+                }
+                return
             }
         }
-        //println("saving last state ${lastPlayerState?.track?.name}")
-        lastPlayerState = playerState
+
+        if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
+            processingTrackChange = true
+            playerApi.skipNext()
+        }
     }}
 
     private fun createNotification(): Notification {
@@ -160,9 +149,13 @@ class SpotifyControllerService : Service() {
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Spotify Controller Service notifications channel",
+                    getString(R.string.channel_name),
                     NotificationManager.IMPORTANCE_LOW
-            )
+            ).apply {
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
             notificationManager.createNotificationChannel(channel)
         }
 
@@ -176,25 +169,12 @@ class SpotifyControllerService : Service() {
         ) else Notification.Builder(this)
 
         return builder
-                .setContentTitle("Trimify controller")
-                .setContentText("Tap to open")
+                .setContentTitle(getString(R.string.service_notification_title))
+                .setContentText(getString(R.string.service_notification_text))
                 .setContentIntent(pendingIntent)
                 .setSmallIcon(R.drawable.ic_service_notification)
+                .setOngoing(true)
                 .setPriority(Notification.PRIORITY_LOW) // for under android 26 compatibility
                 .build()
-    }
-
-    fun <T> debounce(delayMs: Long = 500L,
-                     coroutineContext: CoroutineContext,
-                     f: (T) -> Unit): (T) -> Unit {
-        var debounceJob: Job? = null
-        return { param: T ->
-            if (debounceJob?.isCompleted != false) {
-                debounceJob = CoroutineScope(coroutineContext).launch {
-                    delay(delayMs)
-                    f(param)
-                }
-            }
-        }
     }
 }

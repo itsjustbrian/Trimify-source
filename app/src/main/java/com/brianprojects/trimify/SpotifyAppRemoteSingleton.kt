@@ -4,8 +4,11 @@ import android.content.Context
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
+
 
 class SpotifyAppRemoteSingleton {
 
@@ -14,42 +17,65 @@ class SpotifyAppRemoteSingleton {
         @Volatile
         private var INSTANCE: SpotifyAppRemote? = null
 
-        suspend fun getConnection(context: Context): SpotifyAppRemote? = suspendCancellableCoroutine { cont ->
-            val tempInstance = INSTANCE
-            if (tempInstance != null) {
-                cont.resume(tempInstance)
-                return@suspendCancellableCoroutine
-            }
-            synchronized(this) {
-                val connectionParams = ConnectionParams.Builder(CLIENT_ID)
-                        .setRedirectUri(REDIRECT_URI)
-                        .showAuthView(true)
-                        .build()
-                SpotifyAppRemote.disconnect(INSTANCE)
-                SpotifyAppRemote.connect(context.applicationContext, connectionParams,
-                        object : Connector.ConnectionListener {
-                            override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
-                                INSTANCE = spotifyAppRemote
-                                cont.resume(spotifyAppRemote)
-                                println("Service Connected! Yay!")
-                            }
+        private val mutex: Mutex = Mutex()
+        private val connectionsMap: HashMap<String, (() -> Unit)?> = HashMap()
 
-                            override fun onFailure(throwable: Throwable) {
-                                println("Error with connection: ${throwable.message}")
-                                INSTANCE = null
-                                if (cont.isActive) {
-                                    cont.resume(null)
-                                }
-                            }
-                        })
+        suspend fun getConnection(context: Context): SpotifyAppRemote? {
+            if (!connectionsMap.contains(context.toString())) connectionsMap[context.toString()] = null
+            mutex.withLock {
+                val tempInstance = INSTANCE
+                if (tempInstance != null) {
+                    return tempInstance
+                }
+                val spotifyAppRemote = getSpotifyAppRemote(context)
+                INSTANCE = spotifyAppRemote
+                return spotifyAppRemote
             }
         }
 
-        fun disconnect() {
-            if (INSTANCE != null) {
+        suspend fun getSpotifyAppRemote(context: Context): SpotifyAppRemote? = suspendCancellableCoroutine { cont ->
+            val connectionParams = ConnectionParams.Builder(CLIENT_ID)
+                    .setRedirectUri(REDIRECT_URI)
+                    .showAuthView(true)
+                    .build()
+            SpotifyAppRemote.disconnect(INSTANCE)
+            SpotifyAppRemote.connect(context.applicationContext, connectionParams,
+                    object : Connector.ConnectionListener {
+                        override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
+                            cont.resume(spotifyAppRemote)
+                            CoroutineScope(Dispatchers.Default).launch {
+                                delay(1000 * 60 * 10)
+                                disconnect(null)
+                            }
+                        }
+
+                        override fun onFailure(throwable: Throwable) {
+                            println("Error with connection: ${throwable.message}")
+                            disconnect(null)
+                            if (cont.isActive) {
+                                cont.resume(null)
+                            }
+                        }
+                    })
+        }
+
+        fun disconnect(context: Context?) {
+            if (context != null) {
+                connectionsMap.remove(context.toString())
+            }
+            if (context == null || connectionsMap.isNullOrEmpty()) {
                 SpotifyAppRemote.disconnect(INSTANCE)
                 INSTANCE = null
             }
+            // Run disconnect callbacks
+            for (connection in connectionsMap) {
+                val callback = connection.value
+                if (callback != null) callback()
+            }
+        }
+
+        fun onDisconnect(context: Context, callback: () -> Unit) {
+            connectionsMap[context.toString()] = callback
         }
 
         fun isConnected() : Boolean {
