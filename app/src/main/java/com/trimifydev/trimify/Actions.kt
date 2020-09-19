@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 enum class Actions {
     START,

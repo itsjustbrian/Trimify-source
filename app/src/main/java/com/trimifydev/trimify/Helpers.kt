@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

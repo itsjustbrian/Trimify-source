@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 import android.app.*
 import android.content.Context
@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 
 class SpotifyControllerService : Service() {
@@ -31,17 +32,17 @@ class SpotifyControllerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        println("onStartCommand executed with startId: $startId")
+        Timber.v("onStartCommand executed with startId: $startId")
         if (intent != null) {
             val action = intent.action
-            println("using an intent with action $action")
+            Timber.v("using an intent with action $action")
             when (action) {
                 Actions.START.name -> startService()
                 Actions.STOP.name -> stopService()
-                else -> println("This should never happen. No action in the received intent")
+                else -> Timber.d("No action in the received intent. This should never happen")
             }
         } else {
-            println("with a null intent. It has been probably restarted by the system.")
+            Timber.d("Start command had null intent. It was probably restarted by the system.")
         }
 
         // If we get killed, after returning from here, restart
@@ -59,7 +60,7 @@ class SpotifyControllerService : Service() {
 
     private fun startService() {
         if (isServiceStarted) return
-        println("Starting the foreground service task")
+        Timber.v("Starting controller service")
         isServiceStarted = true
         setServiceState(this, ServiceState.STARTED)
 
@@ -76,7 +77,6 @@ class SpotifyControllerService : Service() {
             launch(Dispatchers.Default) {
                 while (isServiceStarted && SpotifyAppRemoteSingleton.isConnected()) {
                     spotifyAppRemote?.run { playerApi.playerState.setResultCallback { playerState ->
-                        //println("Got player state: ${playerState}")
                         CoroutineScope(Dispatchers.Default).launch {
                             processPlayerState(playerState)
                             lastPlayerState = playerState
@@ -89,13 +89,13 @@ class SpotifyControllerService : Service() {
     }
 
     private fun stopService() {
-        println("Stopping service")
+        Timber.v("Stopping controller service")
         SpotifyAppRemoteSingleton.disconnect(baseContext)
         try {
             stopForeground(true)
             stopSelf()
         } catch (e: Exception) {
-            println("Service stopped without being started: ${e.message}")
+            Timber.d("Controller service stopped without being started: ${e.message}")
         }
         isServiceStarted = false
         setServiceState(this, ServiceState.STOPPED)
@@ -122,7 +122,7 @@ class SpotifyControllerService : Service() {
             }
 
             val lastPosition = lastPlayerState?.playbackPosition ?: 0
-            if (playerState.playbackPosition < 1000 &&
+            if (playerState.playbackPosition < playbackRange.start &&
                     track.uri == lastPlayerState?.track?.uri &&
                     lastPosition >= playbackRange.start) {
                 // Go to previous track if last position is within 3 seconds of start of playback range

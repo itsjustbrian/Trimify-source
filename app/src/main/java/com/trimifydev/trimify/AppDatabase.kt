@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 import android.content.Context
 import androidx.room.Database

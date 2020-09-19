@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 import androidx.lifecycle.LiveData
 import androidx.room.*

@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 import android.app.Activity
 import android.content.Intent
@@ -19,6 +19,7 @@ import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -210,11 +211,11 @@ class MainActivity : AppCompatActivity() {
         Intent(this, SpotifyControllerService::class.java).also {
             it.action = action.name
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                println("Starting the service in >=26 Mode")
+                Timber.v("Starting the service in >=26 Mode")
                 startForegroundService(it)
                 return
             }
-            println("Starting the service in < 26 Mode")
+            Timber.v("Starting the service in < 26 Mode")
             startService(it)
         }
     }

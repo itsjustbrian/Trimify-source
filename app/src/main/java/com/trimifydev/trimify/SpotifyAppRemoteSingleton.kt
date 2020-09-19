@@ -1,4 +1,4 @@
-package com.brianprojects.trimify
+package com.trimifydev.trimify
 
 import android.content.Context
 import com.spotify.android.appremote.api.ConnectionParams
@@ -7,6 +7,7 @@ import com.spotify.android.appremote.api.SpotifyAppRemote
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import kotlin.coroutines.resume
 
 
@@ -44,13 +45,13 @@ class SpotifyAppRemoteSingleton {
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
                             cont.resume(spotifyAppRemote)
                             CoroutineScope(Dispatchers.Default).launch {
-                                delay(1000 * 60 * 10)
+                                delay(1000 * 60 * 30)
                                 disconnect(null)
                             }
                         }
 
                         override fun onFailure(throwable: Throwable) {
-                            println("Error with connection: ${throwable.message}")
+                            Timber.d(throwable, "Spotify connection error")
                             disconnect(null)
                             if (cont.isActive) {
                                 cont.resume(null)
