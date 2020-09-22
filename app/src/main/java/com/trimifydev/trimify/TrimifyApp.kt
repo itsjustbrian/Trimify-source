@@ -31,8 +31,9 @@ class TrimifyApp : Application() {
             }
             FirebaseCrashlytics.getInstance().setCustomKey("priority", priorityName)
             if (tag != null) FirebaseCrashlytics.getInstance().setCustomKey("tag", tag)
-            FirebaseCrashlytics.getInstance().log(message)
-            if (t != null) FirebaseCrashlytics.getInstance().recordException(t)
+            if (t != null) {
+                FirebaseCrashlytics.getInstance().recordException(t)
+            }
         }
     }
 }

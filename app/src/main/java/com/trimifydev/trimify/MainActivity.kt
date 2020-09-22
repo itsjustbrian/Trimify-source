@@ -135,12 +135,11 @@ class MainActivity : AppCompatActivity() {
             var start: Long = 0
             var end: Long = track.duration
 
-            if (playbackRange != null && playbackRange.start >= 0 &&
-                    playbackRange.end <= track.duration &&
-                    playbackRange.start < playbackRange.end) {
+            if (playbackRange != null) {
                 start = playbackRange.start
                 end = playbackRange.end
             }
+
             playbackRange = PlaybackRange(track.uri,
                     start,
                     end,
@@ -166,7 +165,13 @@ class MainActivity : AppCompatActivity() {
         trackName.text = playbackRange.name
         trackArtist.text = playbackRange.artist
         startEndSeek.valueTo = playbackRange.duration.toFloat()
-        startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
+        if (playbackRange.start >= startEndSeek.valueFrom &&
+                playbackRange.end <= startEndSeek.valueTo &&
+                playbackRange.start < playbackRange.end) {
+            startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
+        } else {
+            startEndSeek.setValues(0F, startEndSeek.valueTo)
+        }
 
         spotifyAppRemote?.run { imagesApi.getImage(ImageUri(playbackRange.imageUri)).setResultCallback {
             albumCoverBitmap: Bitmap? -> albumCoverView.setImageBitmap(albumCoverBitmap)
