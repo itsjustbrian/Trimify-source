@@ -4,12 +4,15 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 
 class SelectTrackActivity : AppCompatActivity() {
+
+    private val viewModel: PlaybackRangesViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,20 +26,16 @@ class SelectTrackActivity : AppCompatActivity() {
         val recyclerView = findViewById<RecyclerView>(R.id.recyclerview)
         val adapter = PlaybackRangeListAdapter(this) { playbackRange ->
             val replyIntent = Intent()
-            replyIntent.putExtra(EXTRA_REPLY, playbackRange)
+            replyIntent.putExtra(EXTRA_REPLY, playbackRange.trackUID)
             setResult(Activity.RESULT_OK, replyIntent)
             finish()
         }
         recyclerView.adapter = adapter
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-        val playbackRangeDao = AppDatabase.getDatabase(application).playbackRangeDao()
-        val allPlaybackRanges = playbackRangeDao.getAll()
-
-        allPlaybackRanges.observe(this, { playbackRanges ->
-            // Update the cached copy of the words in the adapter.
-            playbackRanges?.let { adapter.setPlaybackRanges(it) }
-        })
+        viewModel.allPlaybackRanges.observe(this) {
+            adapter.setPlaybackRanges(it)
+        }
     }
 
     companion object {

@@ -1,92 +1,120 @@
 package com.trimifydev.trimify
 
-import android.content.Context
+import androidx.lifecycle.*
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
-import com.spotify.android.appremote.api.error.CouldNotFindSpotifyApp
-import com.spotify.android.appremote.api.error.NotLoggedInException
-import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import com.spotify.android.appremote.api.error.AuthenticationFailedException
+import com.spotify.android.appremote.api.error.SpotifyConnectionTerminatedException
+import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
+import com.spotify.android.appremote.api.error.SpotifyRemoteServiceException
+import com.spotify.protocol.error.SpotifyAppRemoteException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import timber.log.Timber
-import kotlin.coroutines.resume
+import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
+class SpotifyAppRemoteSingleton @Inject constructor(
+        private val lifecycleOwner: LifecycleOwner
+) : LifecycleObserver {
 
-class SpotifyAppRemoteSingleton {
-
-    companion object {
-        // Singleton allows only one connection
-        @Volatile
-        private var INSTANCE: SpotifyAppRemote? = null
-
-        private val mutex: Mutex = Mutex()
-        private val connectionsMap: HashMap<String, (() -> Unit)?> = HashMap()
-
-        suspend fun getConnection(context: Context): SpotifyAppRemote? {
-            if (!connectionsMap.contains(context.toString())) connectionsMap[context.toString()] = null
-            mutex.withLock {
-                val tempInstance = INSTANCE
-                if (tempInstance != null) {
-                    return tempInstance
-                }
-                val spotifyAppRemote = getSpotifyAppRemote(context)
-                INSTANCE = spotifyAppRemote
-                return spotifyAppRemote
+    fun getConnection() : LiveData<ConnectionStatus> {
+        val lifecycleOwnerCode = lifecycleOwner.hashCode()
+        if (!connectedLifecycleOwners.contains(lifecycleOwnerCode)) {
+            connectedLifecycleOwners[lifecycleOwnerCode] = true
+            lifecycleOwner.lifecycle.addObserver(this)
+            lifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
+                connect()
             }
         }
+        return connectionStatus
+    }
 
-        suspend fun getSpotifyAppRemote(context: Context): SpotifyAppRemote? = suspendCancellableCoroutine { cont ->
+    fun removeConnection() {
+        connectedLifecycleOwners.remove(lifecycleOwner.hashCode())
+        lifecycleOwner.lifecycle.removeObserver(this)
+        if (connectedLifecycleOwners.isNullOrEmpty()) {
+            disconnect()
+        }
+    }
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    fun onResume() = getConnection()
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+    fun onPause() = removeConnection()
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
+    fun onStop() = removeConnection()
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+    fun onDestroy() = removeConnection()
+
+    companion object {
+        private val CLIENT_ID = "e641281f586947d0ad69f4573c9f067c"
+        private val REDIRECT_URI = "http://com.trimifydev.trimify/callback"
+
+        // Singleton allows only one connection
+        @Volatile
+        private var connectionStatus = MutableLiveData<ConnectionStatus>()
+
+        private val connectedLifecycleOwners: HashMap<Int, Boolean> = HashMap()
+
+        fun connect() {
+            synchronized(this) {
+                println("this should print before")
+                if (connectionStatus.value is ConnectionStatus.Disconnected ||
+                        connectionStatus.value is ConnectionStatus.Error) {
+                    connectionStatus.value = ConnectionStatus.Connecting()
+                } else return
+            }
+            println("this")
+            getSpotifyAppRemote()
+        }
+
+        private fun disconnect() {
+            SpotifyAppRemote.disconnect(connectionStatus.value?.connection)
+            connectionStatus.value = ConnectionStatus.Disconnected()
+        }
+
+        private fun getSpotifyAppRemote() {
             val connectionParams = ConnectionParams.Builder(CLIENT_ID)
                     .setRedirectUri(REDIRECT_URI)
                     .showAuthView(true)
                     .build()
-            SpotifyAppRemote.disconnect(INSTANCE)
-            SpotifyAppRemote.connect(context.applicationContext, connectionParams,
+            SpotifyAppRemote.disconnect(connectionStatus.value?.connection)
+            SpotifyAppRemote.connect(TrimifyApp.getContext(), connectionParams,
                     object : Connector.ConnectionListener {
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
-                            cont.resume(spotifyAppRemote)
+                            connectionStatus.value = ConnectionStatus.Connected(spotifyAppRemote)
+                            // Reconnect every 30 minutes
                             CoroutineScope(Dispatchers.Default).launch {
                                 delay(1000 * 60 * 30)
-                                disconnect()
+                                if (connectionStatus.value is ConnectionStatus.Connected) {
+                                    disconnect()
+                                    connect()
+                                }
                             }
                         }
 
                         override fun onFailure(t: Throwable) {
-                            if (t !is CouldNotFindSpotifyApp && t !is NotLoggedInException) {
+                            if (t is SpotifyRemoteServiceException || t is AuthenticationFailedException) {
                                 Timber.e(t)
                             }
-                            disconnect(null, t)
-                            if (cont.isActive) {
-                                cont.resume(null)
+                            connectionStatus.value = ConnectionStatus.Error(t as SpotifyAppRemoteException)
+                            if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
+                                CoroutineScope(Dispatchers.Default).launch {
+                                    delay(1000)
+                                    connect()
+                                }
                             }
                         }
                     })
         }
 
-        fun disconnect(context: Context? = null, t: Throwable? = null) {
-            if (context != null) {
-                connectionsMap.remove(context.toString())
-            }
-            if (context == null || connectionsMap.isNullOrEmpty()) {
-                SpotifyAppRemote.disconnect(INSTANCE)
-                INSTANCE = null
-            }
-            // Run disconnect callbacks if planned disconnect. TODO: this shouldn't be the final logic
-            if (t == null) {
-                for (connection in connectionsMap) {
-                    val callback = connection.value
-                    if (callback != null) callback()
-                }
-            }
-        }
-
-        fun onDisconnect(context: Context, callback: () -> Unit) {
-            connectionsMap[context.toString()] = callback
-        }
-
-        fun isConnected() : Boolean {
-            return INSTANCE != null
-        }
     }
 }
