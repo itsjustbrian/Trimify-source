@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name="com.trimifydev.trimify.TrimifyApp"
@@ -22,7 +24,7 @@
             </intent-filter>
         </activity>
 
-        <receiver android:name="com.trimifydev.trimify.Autostart">
+        <receiver android:name="com.trimifydev.trimify.AutostartControllerService">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>

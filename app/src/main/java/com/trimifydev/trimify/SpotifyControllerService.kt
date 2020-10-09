@@ -1,45 +1,54 @@
 package com.trimifydev.trimify
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
+import android.app.*
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
+import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import com.spotify.protocol.client.CallResult
+import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.PlayerState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.*
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
+@AndroidEntryPoint
+class SpotifyControllerService : LifecycleService() {
+    @Inject lateinit var playbackRangeRepository: PlaybackRangeRepository
+    @Inject lateinit var spotifyConnection: SpotifyConnection
 
-class SpotifyControllerService @Inject constructor(
-        private val playbackRangeRepository: PlaybackRangeRepository
-) : LifecycleService() {
     val CHANNEL_ID = "PersistentNotification"
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private var isServiceStarted = false
-    private val spotifyAppRemoteSingleton = SpotifyAppRemoteSingleton(this)
     private var spotifyAppRemote: SpotifyAppRemote? = null
 
-    var lastPlayerState: PlayerState? = null
     var currentPlaybackRange: PlaybackRange? = null
+    var currentPlayerState: PlayerState? = null
+    var testcont: Continuation<PlayerState>? = null
+    var lastPlayerState: PlayerState? = null
     var processingTrackChange = false
-    var introSkipped = false
+    var processingSeek = false
 
     override fun onCreate() {
         super.onCreate()
 
         startForeground(1, createNotification())
 
-        spotifyAppRemoteSingleton.getConnection().observe(this, Observer {
+        spotifyConnection.getStatus().observe(this, {
             spotifyAppRemote = it.connection
         })
     }
@@ -47,7 +56,7 @@ class SpotifyControllerService @Inject constructor(
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
 
-        Timber.v("onStartCommand executed with startId: $startId")
+        Timber.d("onStartCommand executed with startId: $startId")
         if (intent != null) {
             val action = intent.action
             Timber.v("using an intent with action $action")
@@ -76,26 +85,56 @@ class SpotifyControllerService @Inject constructor(
         isServiceStarted = true
         setServiceState(this, ServiceState.STARTED)
 
+        wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager).run {
+            newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SpotifyControllerService::lock").apply {
+                acquire()
+            }
+        }
+
         pollSpotifyState()
     }
 
     private fun pollSpotifyState() {
         lifecycleScope.launch(Dispatchers.Default) {
-            while (isServiceStarted && spotifyAppRemote != null) {
-                spotifyAppRemote?.run { playerApi.playerState.setResultCallback { playerState ->
-                    lifecycleScope.launch(Dispatchers.Default) {
-                        processPlayerState(playerState)
-                        lastPlayerState = playerState
-                    }
-                }}
+            while(true) {
+                val playerState = takePlayerState()
+                val pro = processPlayerState(playerState)
+                lastPlayerState = playerState
+            }
+        }
+        lifecycleScope.launch(Dispatchers.Default) {
+            while (isServiceStarted) {
+                val playerState = getPlayerState()
+                if (playerState != null) postPlayerState(playerState)
                 delay(250)
             }
         }
     }
 
+    private fun postPlayerState(playerState: PlayerState) {
+        currentPlayerState = playerState
+        if (testcont != null) {
+            testcont?.resume(playerState)
+            testcont = null
+            currentPlayerState = null
+        }
+    }
+
+    private suspend fun takePlayerState() = suspendCoroutine<PlayerState> { cont ->
+        val playerState = currentPlayerState
+        if (playerState != null) {
+            cont.resume(playerState)
+            currentPlayerState = null
+        }
+        else testcont = cont
+    }
+
     private fun stopService() {
         Timber.v("Stopping controller service")
         try {
+            wakeLock?.let {
+                if (it.isHeld) it.release()
+            }
             stopForeground(true)
             stopSelf()
         } catch (e: Exception) {
@@ -105,47 +144,55 @@ class SpotifyControllerService @Inject constructor(
         setServiceState(this, ServiceState.STOPPED)
     }
 
-    @Synchronized private suspend fun processPlayerState(playerState: PlayerState) { spotifyAppRemote?.run {
+    private suspend fun processPlayerState(playerState: PlayerState) { spotifyAppRemote?.run {
         val track = playerState.track ?: return
 
         if (track.uri != lastPlayerState?.track?.uri) {
             processingTrackChange = false
-            introSkipped = false
+            processingSeek = false
             currentPlaybackRange = playbackRangeRepository.getPlaybackRange(track.uri)
         }
 
-        val playbackRange: PlaybackRange? = currentPlaybackRange
+        val playbackRange = currentPlaybackRange
 
         if (processingTrackChange || playbackRange == null) return
 
-        if (playbackRange.start > 0) {
-            if (!introSkipped) {
-                introSkipped = true
-                playerApi.seekTo(playbackRange.start)
-                return
-            }
+        if (playerState.playbackPosition >= playbackRange.start) {
+            processingSeek = false
+        }
 
-            val lastPosition = lastPlayerState?.playbackPosition ?: 0
-            if (playerState.playbackPosition < playbackRange.start &&
-                    track.uri == lastPlayerState?.track?.uri &&
-                    lastPosition >= playbackRange.start) {
-                // Go to previous track if last position is within 3 seconds of start of playback range
-                // otherwise, go back to start of playback range
-                if (lastPosition < playbackRange.start + 3000) {
-                    processingTrackChange = true
-                    playerApi.skipPrevious()
-                } else {
-                    introSkipped = false
-                }
-                return
+        if (playbackRange.start > 0 && playerState.playbackPosition < playbackRange.start && !processingSeek) {
+            processingSeek = true
+            runPlayerCommand {
+                return@runPlayerCommand playerApi.seekTo(playbackRange.start)
             }
         }
 
         if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
             processingTrackChange = true
-            playerApi.skipNext()
+            runPlayerCommand {
+                return@runPlayerCommand playerApi.skipNext()
+            }
         }
     }}
+
+    private suspend fun runPlayerCommand(f: () -> CallResult<Empty>) = suspendCancellableCoroutine<Empty> { cont ->
+        val pending = f()
+        pending.setResultCallback {
+            cont.invokeOnCancellation {
+                pending.cancel()
+            }
+            cont.resume(it)
+        }
+    }
+
+    private suspend fun getPlayerState() = suspendCoroutine<PlayerState?> { cont ->
+        spotifyAppRemote?.run {
+            playerApi.playerState.setResultCallback { cont.resume(it) }
+            return@suspendCoroutine
+        }
+        cont.resume(null)
+    }
 
     private fun createNotification(): Notification {
 

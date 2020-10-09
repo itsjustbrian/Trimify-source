@@ -1,9 +1,10 @@
 package com.trimifydev.trimify
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -12,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.switchmaterial.SwitchMaterial
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import timber.log.Timber
 import kotlin.math.floor
@@ -19,11 +21,11 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 
-// My imports
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    private val newSelectTrackActivityRequestCode = 1
     private val viewModel: PlaybackRangesViewModel by viewModels()
+    private val newSelectTrackActivityRequestCode = 1
     private var onSeekValueChanged: RangeSlider.OnChangeListener? = null
 
     // Declare layout items
@@ -85,7 +87,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         viewModel.controllerEnabled.observe(this) { enabled ->
-            actionOnService(if (enabled) Actions.START else Actions.STOP)
+            actionOnService(this, if (enabled) Actions.START else Actions.STOP)
             controllerServiceSwitch.isChecked = enabled
         }
 
@@ -144,19 +146,4 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
-    private fun actionOnService(action: Actions) {
-        if (getServiceState(this) == ServiceState.STOPPED && action == Actions.STOP) return
-        Intent(this, SpotifyControllerService::class.java).also {
-            it.action = action.name
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Timber.v("Starting the service in >=26 Mode")
-                startForegroundService(it)
-                return
-            }
-            Timber.v("Starting the service in < 26 Mode")
-            startService(it)
-        }
-    }
-
 }

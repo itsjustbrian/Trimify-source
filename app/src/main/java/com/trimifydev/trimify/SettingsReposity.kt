@@ -1,8 +1,10 @@
 package com.trimifydev.trimify
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.lifecycle.MutableLiveData
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -10,8 +12,9 @@ enum class Setting {
     CONTROLLER_ENABLED
 }
 
-@Singleton
-class SettingsReposity @Inject constructor() {
+class SettingsReposity @Inject constructor(
+        @ApplicationContext private val context: Context
+) {
 
     private val name = "SETTINGS_KEY"
     private val controllerEnabled = MutableLiveData<Boolean>()
@@ -37,6 +40,6 @@ class SettingsReposity @Inject constructor() {
     }
 
     private fun getPreferences(): SharedPreferences {
-        return TrimifyApp.getContext().getSharedPreferences(name, 0)
+        return context.getSharedPreferences(name, 0)
     }
 }

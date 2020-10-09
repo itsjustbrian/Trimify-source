@@ -1,13 +1,14 @@
 package com.trimifydev.trimify
 
 import android.graphics.Bitmap
+import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
 import com.spotify.protocol.types.ImageUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-class PlaybackRangesViewModel @Inject constructor(
+class PlaybackRangesViewModel @ViewModelInject constructor(
         private val playbackRangeRepository: PlaybackRangeRepository,
         private val settingsRepository: SettingsReposity
 ) : ViewModel() {
@@ -15,20 +16,15 @@ class PlaybackRangesViewModel @Inject constructor(
     val allPlaybackRanges = playbackRangeRepository.allPlaybackRanges
     val playbackRange = MediatorLiveData<PlaybackRange>()
     val albumImage = MediatorLiveData<Bitmap?>()
-    val isLive = MutableLiveData<Boolean>()
+    val isLive = MutableLiveData<Boolean>(true)
     val controllerEnabled: LiveData<Boolean> = settingsRepository.getControllerEnabled()
-
-    init {
-        setLive(true)
-    }
+    private val realtimePlaybackRange = playbackRangeRepository.getRealtimePlaybackRange()
 
     private fun setPlaybackRange(playbackRange: PlaybackRange) {
-        val image: LiveData<Bitmap?> = playbackRangeRepository.getImage(ImageUri(playbackRange.imageUri))
-        albumImage.addSource(image) {
-            albumImage.value = it
-            albumImage.removeSource(image)
+        this.playbackRange.postValue(playbackRange)
+        viewModelScope.launch(Dispatchers.Default) {
+            albumImage.postValue(playbackRangeRepository.getImage(ImageUri(playbackRange.imageUri)))
         }
-        this.playbackRange.value = playbackRange
     }
 
     fun insert(playbackRange: PlaybackRange) = viewModelScope.launch(Dispatchers.IO) {
@@ -45,7 +41,6 @@ class PlaybackRangesViewModel @Inject constructor(
 
     fun setLive(isLive: Boolean) {
         this.isLive.value = isLive
-        val realtimePlaybackRange = playbackRangeRepository.getRealtimePlaybackRange()
         if (isLive) playbackRange.addSource(realtimePlaybackRange) {
             setPlaybackRange(it)
         } else playbackRange.removeSource(realtimePlaybackRange)

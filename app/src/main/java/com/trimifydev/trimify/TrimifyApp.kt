@@ -4,10 +4,11 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import timber.log.Timber.DebugTree
 
-
+@HiltAndroidApp
 class TrimifyApp : Application() {
 
     companion object {
