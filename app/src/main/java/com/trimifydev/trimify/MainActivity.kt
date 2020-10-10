@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         topAppBar = findViewById<View>(R.id.topAppBar) as MaterialToolbar
 
         startEndSeek.setLabelFormatter { value: Float ->
-            val totalSeconds = value.toInt()
+            val totalSeconds = (value / 1000).roundToInt()
             var formattedTime = ""
             val minutes = floor(totalSeconds / 60 % 60.toDouble()).toInt()
             val seconds = totalSeconds % 60
@@ -104,30 +104,27 @@ class MainActivity : AppCompatActivity() {
         // don't want to process input while track is changing
         onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
 
-        val playbackDurationSeconds = round(playbackRange.duration / 1000F)
-        val playbackRangeStartSeconds = round(playbackRange.start / 1000F)
-        val playbackRangeEndSeconds = round(playbackRange.end / 1000F)
-
         trackName.text = playbackRange.name
         trackArtist.text = playbackRange.artist
-        startEndSeek.valueTo = playbackDurationSeconds
-        if (playbackRangeStartSeconds >= startEndSeek.valueFrom &&
-                playbackRangeEndSeconds <= startEndSeek.valueTo &&
-                playbackRangeStartSeconds < playbackRange.end) {
-            startEndSeek.setValues(playbackRangeStartSeconds, playbackRangeEndSeconds)
+        startEndSeek.valueTo = playbackRange.duration.toFloat()
+        if (playbackRange.start >= startEndSeek.valueFrom &&
+                playbackRange.end <= startEndSeek.valueTo &&
+                playbackRange.start < playbackRange.end) {
+            startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
         } else {
-            startEndSeek.setValues(0F, playbackDurationSeconds)
+            startEndSeek.setValues(0F, startEndSeek.valueTo)
         }
 
-        val debouncedOnSeekValueChanged = debounce<RangeSlider>(300, Dispatchers.Default) { slider ->
-            val start = slider.values[0]
-            val end = slider.values[1]
+        val debouncedOnSeekValueChanged = debounce<RangeSlider>(200, Dispatchers.Default) { slider ->
 
-            if (start == 0F && end == playbackDurationSeconds) {
+            val start = slider.values[0].roundToLong()
+            val end = slider.values[1].roundToLong()
+
+            if (start == 0L && end == playbackRange.duration) {
                 viewModel.delete(playbackRange)
             } else {
-                playbackRange.start = (start * 1000).toLong()
-                playbackRange.end = (end * 1000).toLong()
+                playbackRange.start = start
+                playbackRange.end = end
                 viewModel.insert(playbackRange)
             }
         }
@@ -145,7 +142,7 @@ class MainActivity : AppCompatActivity() {
 
         if (requestCode == newSelectTrackActivityRequestCode && resultCode == Activity.RESULT_OK) {
             data?.getSerializableExtra(SelectTrackActivity.EXTRA_REPLY)?.let {
-                viewModel.selectPlaybackRangeFromId(it as String)
+                viewModel.setPlaybackRange(it as String)
             }
         }
     }

@@ -16,7 +16,7 @@ class PlaybackRangeRepository @Inject constructor(
         playbackRangeDao.delete(playbackRange)
     }
 
-    suspend fun getPlaybackRange(id: String): PlaybackRange? {
+    fun getPlaybackRange(id: String): LiveData<PlaybackRange?> {
         return playbackRangeDao.get(id)
     }
 }

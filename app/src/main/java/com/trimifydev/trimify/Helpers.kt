@@ -1,5 +1,7 @@
 package com.trimifydev.trimify
 
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MediatorLiveData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -11,11 +13,10 @@ fun <T> debounce(delayMs: Long = 500L,
                  f: (T) -> Unit): (T) -> Unit {
     var debounceJob: Job? = null
     return { param: T ->
-        if (debounceJob?.isCompleted != false) {
-            debounceJob = CoroutineScope(coroutineContext).launch {
-                delay(delayMs)
-                f(param)
-            }
+        debounceJob?.cancel()
+        debounceJob = CoroutineScope(coroutineContext).launch {
+            delay(delayMs)
+            f(param)
         }
     }
 }

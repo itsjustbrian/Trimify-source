@@ -27,7 +27,7 @@ import kotlin.coroutines.suspendCoroutine
 
 @AndroidEntryPoint
 class SpotifyControllerService : LifecycleService() {
-    @Inject lateinit var playbackRangeRepository: PlaybackRangeRepository
+    @Inject lateinit var playbackRangeDao: PlaybackRangeDao
     @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
 
     val CHANNEL_ID = "PersistentNotification"
@@ -89,24 +89,11 @@ class SpotifyControllerService : LifecycleService() {
 
     private fun pollSpotifyState() {
         lifecycleScope.launch(Dispatchers.Default) {
-            var processPlayerStateJob: Job? = null
             while (isServiceStarted) {
                 val playerState = spotifyDataRepository.getPlayerState()
                 if (playerState != null) {
-                    if (playerState.track?.uri != lastPlayerState?.track?.uri && processPlayerStateJob?.isActive == true) {
-                        Timber.d("Track changed to ${playerState.track?.name}, cancelling job")
-                        processPlayerStateJob.cancelAndJoin()
-                    }
-
-                    if (processPlayerStateJob?.isCompleted != false) {
-                        processPlayerStateJob = launch {
-                            try {
-                                processPlayerState(playerState)
-                            } finally {
-                                lastPlayerState = playerState
-                            }
-                        }
-                    }
+                    processPlayerState(playerState)
+                    lastPlayerState = playerState
                 }
                 delay(500)
             }
@@ -135,7 +122,7 @@ class SpotifyControllerService : LifecycleService() {
         if (track.uri != lastPlayerState?.track?.uri) {
             processingTrackChange = false
             skippedIntro = false
-            currentPlaybackRange = playbackRangeRepository.getPlaybackRange(track.uri)
+            currentPlaybackRange = playbackRangeDao.getOnce(track.uri)
         }
 
         val playbackRange = currentPlaybackRange

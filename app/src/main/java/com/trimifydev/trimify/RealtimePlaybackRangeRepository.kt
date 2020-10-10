@@ -2,7 +2,7 @@ package com.trimifydev.trimify
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
-import kotlinx.coroutines.*
+import com.spotify.protocol.types.PlayerState
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -10,37 +10,53 @@ class RealtimePlaybackRangeRepository @Inject constructor(
         private val playbackRangeDao: PlaybackRangeDao,
         playerStateSubscription: SpotifyPlayerStateSubscription
 ) {
-    private val realtimePlaybackRange = MediatorLiveData<PlaybackRange>()
+    private val realtimePlayerState = playerStateSubscription.getPlayerState()
+    private var livePlaybackRange = MediatorLiveData<PlaybackRange?>()
+    private val realtimePlaybackRange = MediatorLiveData<PlaybackRange?>()
 
     init {
-        var job: Job? = null
-        realtimePlaybackRange.addSource(playerStateSubscription.getPlayerState()) {
-            if (job?.isActive == true) job?.cancel()
-            job = CoroutineScope(Dispatchers.IO).launch {
-                val track = it.track
-                if (track == null || realtimePlaybackRange.value?.trackUID == track.uri) return@launch
-
-                val dbPlaybackRange = playbackRangeDao.get(track.uri)
-                var start: Long = 0
-                var end: Long = track.duration
-
-                if (dbPlaybackRange != null) {
-                    start = dbPlaybackRange.start
-                    end = dbPlaybackRange.end
+        var playerState: PlayerState? = null
+        var playbackRange: PlaybackRange?
+        realtimePlaybackRange.addSource(realtimePlayerState) { newPlayerState ->
+            val currentTrackId = playerState?.track?.uri
+            val newTrackId = newPlayerState.track.uri
+            playerState = newPlayerState
+            if (currentTrackId != newTrackId) {
+                if (currentTrackId != null) livePlaybackRange.removeSource(playbackRangeDao.get(currentTrackId))
+                livePlaybackRange.addSource(playbackRangeDao.get(newTrackId)) {
+                    livePlaybackRange.value = it
                 }
-
-                realtimePlaybackRange.postValue(PlaybackRange(track.uri,
-                        start,
-                        end,
-                        track.name,
-                        track.artist.name,
-                        track.duration,
-                        track.imageUri.raw))
             }
+        }
+
+        realtimePlaybackRange.addSource(livePlaybackRange) {
+            playbackRange = it
+            realtimePlaybackRange.value = combine(playerState, playbackRange)
         }
     }
 
-    fun getRealtimePlaybackRange() : LiveData<PlaybackRange> {
+    private fun combine(playerState: PlayerState?, playbackRange: PlaybackRange?) : PlaybackRange? {
+        if (playerState == null) return null
+
+        val track = playerState.track
+        var start: Long = 0
+        var end: Long = track.duration
+
+        if (playbackRange != null) {
+            start = playbackRange.start
+            end = playbackRange.end
+        }
+
+        return PlaybackRange(track.uri,
+                start,
+                end,
+                track.name,
+                track.artist.name,
+                track.duration,
+                track.imageUri.raw)
+    }
+
+    fun getRealtimePlaybackRange() : LiveData<PlaybackRange?> {
         return realtimePlaybackRange
     }
 }
