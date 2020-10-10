@@ -1,10 +1,8 @@
 package com.trimifydev.trimify
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.Intent
 import android.os.Bundle
-import android.os.Process
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -17,6 +15,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import timber.log.Timber
 import kotlin.math.floor
+import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -24,7 +23,7 @@ import kotlin.math.roundToLong
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    private val viewModel: PlaybackRangesViewModel by viewModels()
+    private val viewModel: EditPlaybackRangeViewModel by viewModels()
     private val newSelectTrackActivityRequestCode = 1
     private var onSeekValueChanged: RangeSlider.OnChangeListener? = null
 
@@ -51,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         topAppBar = findViewById<View>(R.id.topAppBar) as MaterialToolbar
 
         startEndSeek.setLabelFormatter { value: Float ->
-            val totalSeconds = (value / 1000).roundToInt()
+            val totalSeconds = value.toInt()
             var formattedTime = ""
             val minutes = floor(totalSeconds / 60 % 60.toDouble()).toInt()
             val seconds = totalSeconds % 60
@@ -105,26 +104,30 @@ class MainActivity : AppCompatActivity() {
         // don't want to process input while track is changing
         onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
 
+        val playbackDurationSeconds = round(playbackRange.duration / 1000F)
+        val playbackRangeStartSeconds = round(playbackRange.start / 1000F)
+        val playbackRangeEndSeconds = round(playbackRange.end / 1000F)
+
         trackName.text = playbackRange.name
         trackArtist.text = playbackRange.artist
-        startEndSeek.valueTo = playbackRange.duration.toFloat()
-        if (playbackRange.start >= startEndSeek.valueFrom &&
-                playbackRange.end <= startEndSeek.valueTo &&
-                playbackRange.start < playbackRange.end) {
-            startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
+        startEndSeek.valueTo = playbackDurationSeconds
+        if (playbackRangeStartSeconds >= startEndSeek.valueFrom &&
+                playbackRangeEndSeconds <= startEndSeek.valueTo &&
+                playbackRangeStartSeconds < playbackRange.end) {
+            startEndSeek.setValues(playbackRangeStartSeconds, playbackRangeEndSeconds)
         } else {
-            startEndSeek.setValues(0F, startEndSeek.valueTo)
+            startEndSeek.setValues(0F, playbackDurationSeconds)
         }
 
         val debouncedOnSeekValueChanged = debounce<RangeSlider>(300, Dispatchers.Default) { slider ->
-            val start = slider.values[0].roundToLong()
-            val end = slider.values[1].roundToLong()
+            val start = slider.values[0]
+            val end = slider.values[1]
 
-            if (start == 0L && end == playbackRange.duration) {
+            if (start == 0F && end == playbackDurationSeconds) {
                 viewModel.delete(playbackRange)
             } else {
-                playbackRange.start = start
-                playbackRange.end = end
+                playbackRange.start = (start * 1000).toLong()
+                playbackRange.end = (end * 1000).toLong()
                 viewModel.insert(playbackRange)
             }
         }

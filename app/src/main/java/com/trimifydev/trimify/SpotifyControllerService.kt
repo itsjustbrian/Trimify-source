@@ -28,29 +28,22 @@ import kotlin.coroutines.suspendCoroutine
 @AndroidEntryPoint
 class SpotifyControllerService : LifecycleService() {
     @Inject lateinit var playbackRangeRepository: PlaybackRangeRepository
-    @Inject lateinit var spotifyConnection: SpotifyConnection
+    @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
 
     val CHANNEL_ID = "PersistentNotification"
     private var wakeLock: PowerManager.WakeLock? = null
 
     private var isServiceStarted = false
-    private var spotifyAppRemote: SpotifyAppRemote? = null
 
     var currentPlaybackRange: PlaybackRange? = null
-    var currentPlayerState: PlayerState? = null
-    var testcont: Continuation<PlayerState>? = null
     var lastPlayerState: PlayerState? = null
     var processingTrackChange = false
-    var processingSeek = false
+    var skippedIntro = false
 
     override fun onCreate() {
         super.onCreate()
 
         startForeground(1, createNotification())
-
-        spotifyConnection.getStatus().observe(this, {
-            spotifyAppRemote = it.connection
-        })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -96,37 +89,28 @@ class SpotifyControllerService : LifecycleService() {
 
     private fun pollSpotifyState() {
         lifecycleScope.launch(Dispatchers.Default) {
-            while(true) {
-                val playerState = takePlayerState()
-                val pro = processPlayerState(playerState)
-                lastPlayerState = playerState
-            }
-        }
-        lifecycleScope.launch(Dispatchers.Default) {
+            var processPlayerStateJob: Job? = null
             while (isServiceStarted) {
-                val playerState = getPlayerState()
-                if (playerState != null) postPlayerState(playerState)
-                delay(250)
+                val playerState = spotifyDataRepository.getPlayerState()
+                if (playerState != null) {
+                    if (playerState.track?.uri != lastPlayerState?.track?.uri && processPlayerStateJob?.isActive == true) {
+                        Timber.d("Track changed to ${playerState.track?.name}, cancelling job")
+                        processPlayerStateJob.cancelAndJoin()
+                    }
+
+                    if (processPlayerStateJob?.isCompleted != false) {
+                        processPlayerStateJob = launch {
+                            try {
+                                processPlayerState(playerState)
+                            } finally {
+                                lastPlayerState = playerState
+                            }
+                        }
+                    }
+                }
+                delay(500)
             }
         }
-    }
-
-    private fun postPlayerState(playerState: PlayerState) {
-        currentPlayerState = playerState
-        if (testcont != null) {
-            testcont?.resume(playerState)
-            testcont = null
-            currentPlayerState = null
-        }
-    }
-
-    private suspend fun takePlayerState() = suspendCoroutine<PlayerState> { cont ->
-        val playerState = currentPlayerState
-        if (playerState != null) {
-            cont.resume(playerState)
-            currentPlayerState = null
-        }
-        else testcont = cont
     }
 
     private fun stopService() {
@@ -144,12 +128,13 @@ class SpotifyControllerService : LifecycleService() {
         setServiceState(this, ServiceState.STOPPED)
     }
 
-    private suspend fun processPlayerState(playerState: PlayerState) { spotifyAppRemote?.run {
+    private suspend fun processPlayerState(playerState: PlayerState) {
+
         val track = playerState.track ?: return
 
         if (track.uri != lastPlayerState?.track?.uri) {
             processingTrackChange = false
-            processingSeek = false
+            skippedIntro = false
             currentPlaybackRange = playbackRangeRepository.getPlaybackRange(track.uri)
         }
 
@@ -157,41 +142,17 @@ class SpotifyControllerService : LifecycleService() {
 
         if (processingTrackChange || playbackRange == null) return
 
-        if (playerState.playbackPosition >= playbackRange.start) {
-            processingSeek = false
-        }
-
-        if (playbackRange.start > 0 && playerState.playbackPosition < playbackRange.start && !processingSeek) {
-            processingSeek = true
-            runPlayerCommand {
-                return@runPlayerCommand playerApi.seekTo(playbackRange.start)
-            }
+        if (playbackRange.start > 0 && !skippedIntro) {
+            skippedIntro = true
+            Timber.d("Skipping intro")
+            spotifyDataRepository.seekTo(playbackRange.start)
         }
 
         if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
             processingTrackChange = true
-            runPlayerCommand {
-                return@runPlayerCommand playerApi.skipNext()
-            }
+            Timber.d("Skipping outro")
+            spotifyDataRepository.skipNext()
         }
-    }}
-
-    private suspend fun runPlayerCommand(f: () -> CallResult<Empty>) = suspendCancellableCoroutine<Empty> { cont ->
-        val pending = f()
-        pending.setResultCallback {
-            cont.invokeOnCancellation {
-                pending.cancel()
-            }
-            cont.resume(it)
-        }
-    }
-
-    private suspend fun getPlayerState() = suspendCoroutine<PlayerState?> { cont ->
-        spotifyAppRemote?.run {
-            playerApi.playerState.setResultCallback { cont.resume(it) }
-            return@suspendCoroutine
-        }
-        cont.resume(null)
     }
 
     private fun createNotification(): Notification {
