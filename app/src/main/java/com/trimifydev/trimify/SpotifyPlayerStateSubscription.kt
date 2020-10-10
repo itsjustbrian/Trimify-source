@@ -14,12 +14,12 @@ class SpotifyPlayerStateSubscription @Inject constructor (
         spotifyConnection: SpotifyConnection,
         lifecycleOwner: LifecycleOwner
 ) {
-    private val playerStateStream = MutableLiveData<PlayerState>()
+    private val playerStateStream = MutableLiveData<PlayerState?>()
     private var spotifyAppRemote: SpotifyAppRemote? = null
-    private var playerStateSubscription: Subscription<PlayerState>? = null
+    private var playerStateSubscription: Subscription<PlayerState?>? = null
 
     init {
-        val subsciptionCallback = debounce<PlayerState>(100, Dispatchers.Default) {
+        val subsciptionCallback = debounce<PlayerState?>(100, Dispatchers.Default) {
             playerStateStream.postValue(it)
         }
 

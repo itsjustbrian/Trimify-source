@@ -3,7 +3,6 @@ package com.trimifydev.trimify
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import com.spotify.protocol.types.PlayerState
-import timber.log.Timber
 import javax.inject.Inject
 
 class RealtimePlaybackRangeRepository @Inject constructor(
@@ -19,12 +18,14 @@ class RealtimePlaybackRangeRepository @Inject constructor(
         var playbackRange: PlaybackRange?
         realtimePlaybackRange.addSource(realtimePlayerState) { newPlayerState ->
             val currentTrackId = playerState?.track?.uri
-            val newTrackId = newPlayerState.track.uri
+            val newTrackId = newPlayerState?.track?.uri
             playerState = newPlayerState
             if (currentTrackId != newTrackId) {
-                if (currentTrackId != null) livePlaybackRange.removeSource(playbackRangeDao.get(currentTrackId))
-                livePlaybackRange.addSource(playbackRangeDao.get(newTrackId)) {
-                    livePlaybackRange.value = it
+                currentTrackId?.let { livePlaybackRange.removeSource(playbackRangeDao.get(currentTrackId)) }
+                newTrackId?.let {
+                    livePlaybackRange.addSource(playbackRangeDao.get(newTrackId)) {
+                        livePlaybackRange.value = it
+                    }
                 }
             }
         }
