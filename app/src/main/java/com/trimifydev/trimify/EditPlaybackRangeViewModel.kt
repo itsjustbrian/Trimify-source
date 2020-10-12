@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
 import com.spotify.protocol.types.ImageUri
+import dagger.hilt.android.scopes.ActivityRetainedScoped
+import dagger.hilt.android.scopes.ActivityScoped
+import dagger.hilt.android.scopes.FragmentScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -13,7 +16,7 @@ class EditPlaybackRangeViewModel @ViewModelInject constructor(
         realtimePlaybackRangeRepository: RealtimePlaybackRangeRepository,
         private val playbackRangeRepository: PlaybackRangeRepository,
         private val spotifyDataRepository: SpotifyDataRepository,
-        private val settingsRepository: SettingsReposity
+        private val settingsRepository: SettingsReposity,
 ) : ViewModel() {
 
     val playbackRange = MediatorLiveData<PlaybackRange>()
@@ -35,6 +38,7 @@ class EditPlaybackRangeViewModel @ViewModelInject constructor(
             selectedPlaybackRange?.let { playbackRangeModel.addSource(it, playbackRangeObserver) }
         }
     }
+
 
     init {
         playbackRange.addSource(playbackRangeModel) {

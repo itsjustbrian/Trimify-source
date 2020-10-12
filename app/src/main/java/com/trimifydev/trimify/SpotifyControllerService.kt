@@ -14,6 +14,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
 import com.spotify.protocol.client.CallResult
 import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.PlayerState
@@ -95,7 +96,7 @@ class SpotifyControllerService : LifecycleService() {
                     processPlayerState(playerState)
                     lastPlayerState = playerState
                 }
-                delay(500)
+                delay(400)
             }
         }
     }
@@ -132,13 +133,27 @@ class SpotifyControllerService : LifecycleService() {
         if (playbackRange.start > 0 && !skippedIntro) {
             skippedIntro = true
             Timber.d("Skipping intro")
-            spotifyDataRepository.seekTo(playbackRange.start)
+            lifecycleScope.launch(Dispatchers.Default) {
+                try {
+                    spotifyDataRepository.seekTo(playbackRange.start)
+                } catch (e: SpotifyDisconnectedException) {
+                    Timber.d("Intro skip failed")
+                    skippedIntro = false
+                }
+            }
         }
 
         if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
             processingTrackChange = true
             Timber.d("Skipping outro")
-            spotifyDataRepository.skipNext()
+            lifecycleScope.launch(Dispatchers.Default) {
+                try {
+                    spotifyDataRepository.skipNext()
+                } catch (e: SpotifyDisconnectedException) {
+                    Timber.d("Outro skip failed")
+                    processingTrackChange = false
+                }
+            }
         }
     }
 

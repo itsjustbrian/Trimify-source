@@ -1,9 +1,5 @@
 package com.trimifydev.trimify
 
-import android.app.Activity
-import android.app.ActivityManager
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import androidx.lifecycle.*
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
@@ -59,7 +55,6 @@ class SpotifyConnection @Inject constructor(
     companion object {
         private val CLIENT_ID = "e641281f586947d0ad69f4573c9f067c"
         private val REDIRECT_URI = "http://com.trimifydev.trimify/callback"
-        private val SPOTIFY_PACKAGE = "com.spotify.music"
 
         // Singleton allows only one connection
         @Volatile
@@ -81,7 +76,8 @@ class SpotifyConnection @Inject constructor(
             }
         }
 
-        private fun disconnect() {
+        fun disconnect() {
+            Timber.d("disconnecting")
             SpotifyAppRemote.disconnect(connectionStatus.value?.connection)
             connectionStatus.value = ConnectionStatus.Disconnected()
         }
@@ -97,13 +93,13 @@ class SpotifyConnection @Inject constructor(
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
                             connectionStatus.value = ConnectionStatus.Connected(spotifyAppRemote)
                             // Reconnect every 30 minutes
-                            CoroutineScope(Dispatchers.Main).launch {
-                                delay(1000 * 60 * 30)
-                                if (connectionStatus.value is ConnectionStatus.Connected) {
-                                    disconnect()
-                                    connect()
-                                }
-                            }
+//                            CoroutineScope(Dispatchers.Main).launch {
+//                                delay(1000 * 60 * 30)
+//                                if (connectionStatus.value is ConnectionStatus.Connected) {
+//                                    disconnect()
+//                                    connect()
+//                                }
+//                            }
                         }
 
                         override fun onFailure(t: Throwable) {

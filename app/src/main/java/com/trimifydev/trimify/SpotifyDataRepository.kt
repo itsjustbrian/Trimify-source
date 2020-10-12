@@ -3,12 +3,15 @@ package com.trimifydev.trimify
 import android.graphics.Bitmap
 import androidx.lifecycle.LifecycleOwner
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
 import com.spotify.protocol.client.CallResult
+import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.ImageUri
 import com.spotify.protocol.types.PlayerState
+import kotlinx.coroutines.*
+import timber.log.Timber
 import javax.inject.Inject
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 class SpotifyDataRepository @Inject constructor(
         spotifyConnection: SpotifyConnection,
@@ -24,27 +27,40 @@ class SpotifyDataRepository @Inject constructor(
     }
 
     suspend fun skipNext() {
-        runSpotifyCommand { it.playerApi.skipNext() }
+        return runPlayerCommand(5000) { it.playerApi.skipNext() }
     }
 
     suspend fun seekTo(position: Long) {
-        runSpotifyCommand { it.playerApi.seekTo(position) }
+        return runPlayerCommand(5000) { it.playerApi.seekTo(position) }
     }
 
     suspend fun getImage(uri: ImageUri) : Bitmap? {
-        return runSpotifyCommand { it.imagesApi.getImage(uri) }
+        return runDataCommand(2000) { it.imagesApi.getImage(uri) }
     }
 
     suspend fun getPlayerState() : PlayerState? {
-        return runSpotifyCommand { it.playerApi.playerState }
+        return runDataCommand(1000) { it.playerApi.playerState }
     }
 
-    private suspend fun <T> runSpotifyCommand(f: (SpotifyAppRemote) -> CallResult<T>) = suspendCoroutine<T?> { cont ->
-        val spotifyAppRemote = this.spotifyAppRemote
-        if (spotifyAppRemote != null) {
-            f(spotifyAppRemote).setResultCallback {
-                cont.resume(it)
+    private suspend fun runPlayerCommand(timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<Empty>) {
+        return withTimeout(timeoutMillis) {
+            suspendCancellableCoroutine { cont ->
+                spotifyAppRemote?.run {
+                    f(this).setResultCallback { cont.resume(Unit) }
+                            .setErrorCallback { throw SpotifyDisconnectedException() }
+                } ?: throw SpotifyDisconnectedException()
             }
-        } else cont.resume(null)
+        }
+    }
+
+    private suspend fun <T> runDataCommand(timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<T>): T? {
+        return withTimeoutOrNull(timeoutMillis) {
+            suspendCancellableCoroutine { cont ->
+                spotifyAppRemote?.run {
+                    f(this).setResultCallback { if (cont.isActive) cont.resume(it) }
+                            .setErrorCallback { if (cont.isActive) cont.resume(null) }
+                } ?: cont.resume(null)
+            }
+        }
     }
 }

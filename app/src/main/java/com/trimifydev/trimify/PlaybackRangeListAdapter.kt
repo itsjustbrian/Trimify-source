@@ -16,8 +16,8 @@ class PlaybackRangeListAdapter internal constructor(
     private var playbackRanges = emptyList<PlaybackRange>() // Cached copy of words
 
     class PlaybackRangeViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val primaryText: TextView = itemView.findViewById(R.id.primary_text_view)
-        val secondaryText: TextView = itemView.findViewById(R.id.secondary_text_view)
+        val primaryText: TextView = itemView.findViewById(R.id.primary_text)
+        val secondaryText: TextView = itemView.findViewById(R.id.secondary_text)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaybackRangeViewHolder {

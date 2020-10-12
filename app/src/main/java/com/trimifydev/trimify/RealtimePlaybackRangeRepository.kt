@@ -3,7 +3,11 @@ package com.trimifydev.trimify
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import com.spotify.protocol.types.PlayerState
+import dagger.hilt.android.scopes.ActivityRetainedScoped
+import dagger.hilt.android.scopes.ActivityScoped
+import timber.log.Timber
 import javax.inject.Inject
+import javax.inject.Singleton
 
 class RealtimePlaybackRangeRepository @Inject constructor(
         private val playbackRangeDao: PlaybackRangeDao,
