@@ -16,7 +16,6 @@ enum class Setting {
 class SettingsReposity @Inject constructor(
         @ApplicationContext private val context: Context
 ) {
-
     private val name = "SETTINGS_KEY"
     private val controllerEnabled = MutableLiveData<Boolean>()
     private val sharedPrefs = getPreferences()

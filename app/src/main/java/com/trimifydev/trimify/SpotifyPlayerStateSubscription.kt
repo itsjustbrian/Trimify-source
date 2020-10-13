@@ -1,36 +1,44 @@
 package com.trimifydev.trimify
 
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.*
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.PlayerState
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import dagger.hilt.android.scopes.ActivityScoped
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
 class SpotifyPlayerStateSubscription @Inject constructor (
-        spotifyConnection: SpotifyConnection,
-        lifecycleOwner: LifecycleOwner
+        private val spotifyConnection: SpotifyConnection,
 ) {
 
-    private val playerStateStream = MutableLiveData<PlayerState?>()
-    private var playerStateSubscription: Subscription<PlayerState?>? = null
+    private val playerStateStream = object: MutableLiveData<PlayerState?>() {
+        val mutableLiveData = this
+        var playerStateSubscription: Subscription<PlayerState?>? = null
 
-    init {
-        val subsciptionCallback = debounce<PlayerState?>(100, Dispatchers.Default) {
-            playerStateStream.postValue(it)
+        val observer = Observer<ConnectionStatus> { connectionStatus ->
+            playerStateSubscription = connectionStatus.connection?.run {
+                playerApi.subscribeToPlayerState().setEventCallback(debounce(100, Dispatchers.Main) {
+                    mutableLiveData.value = it
+                })
+            }
         }
 
-        spotifyConnection.getStatus().observe(lifecycleOwner, {
-            Timber.d("$it")
-            playerStateSubscription = it.connection?.playerApi?.subscribeToPlayerState()
-            playerStateSubscription?.setEventCallback(subsciptionCallback)
-        })
+        override fun onActive() {
+            super.onActive()
+            spotifyConnection.getStatus().observeForever(observer)
+        }
+
+        override fun onInactive() {
+            super.onInactive()
+            playerStateSubscription?.cancel()
+            spotifyConnection.getStatus().removeObserver(observer)
+        }
     }
 
-    fun getPlayerState() = playerStateStream
+    fun getPlayerState() : LiveData<PlayerState?> = playerStateStream
 }

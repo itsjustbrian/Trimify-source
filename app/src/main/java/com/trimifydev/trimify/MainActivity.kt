@@ -2,12 +2,14 @@ package com.trimifydev.trimify
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.LiveData
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -74,10 +76,10 @@ class MainActivity : AppCompatActivity() {
         trackName.isSelected = true
 
         liveUpdatesSwitch.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.setLive(isChecked)
+            viewModel.setIsLive(isChecked)
         }
 
-        viewModel.isLive.observe(this) {
+        viewModel.getIsLive().observe(this) {
             liveUpdatesSwitch.isChecked = it
         }
 
@@ -91,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         viewModel.playbackRange.observe(this) {
-            renderPlaybackRange(it)
+            if (it != null) renderPlaybackRange(it)
         }
 
         viewModel.albumImage.observe(this) {
@@ -100,6 +102,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderPlaybackRange(playbackRange: PlaybackRange) {
+
+        Timber.d("REDNERING")
 
         // don't want to process input while track is changing
         onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
@@ -142,7 +146,7 @@ class MainActivity : AppCompatActivity() {
 
         if (requestCode == newSelectTrackActivityRequestCode && resultCode == Activity.RESULT_OK) {
             data?.getSerializableExtra(SelectTrackActivity.EXTRA_REPLY)?.let {
-                viewModel.setPlaybackRange(it as String)
+                viewModel.onSelectedPlaybackRangeChanged(it as String)
             }
         }
     }

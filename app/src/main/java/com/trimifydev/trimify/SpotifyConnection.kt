@@ -31,6 +31,10 @@ class SpotifyConnection @Inject constructor(
         return connectionStatus
     }
 
+    fun getConnection() : SpotifyAppRemote? {
+        return connectionStatus.value?.connection
+    }
+
     fun register() {
         val lifecycleOwnerCode = lifecycleOwner.hashCode()
         if (!connectedLifecycleOwners.contains(lifecycleOwnerCode)) {
@@ -57,19 +61,18 @@ class SpotifyConnection @Inject constructor(
         private val REDIRECT_URI = "http://com.trimifydev.trimify/callback"
 
         // Singleton allows only one connection
-        @Volatile
         private var connectionStatus = MutableLiveData<ConnectionStatus>(ConnectionStatus.Disconnected())
 
         private val connectedLifecycleOwners: HashMap<Int, Boolean> = HashMap()
         private val mutex: Mutex = Mutex()
 
         fun connect() {
-            Timber.d("connecting")
             CoroutineScope(Dispatchers.Main).launch {
                 mutex.withLock {
                     if (connectionStatus.value is ConnectionStatus.Disconnected ||
                             connectionStatus.value is ConnectionStatus.Error) {
                         connectionStatus.value = ConnectionStatus.Connecting()
+                        Timber.d("connecting")
                         getSpotifyAppRemote()
                     }
                 }
