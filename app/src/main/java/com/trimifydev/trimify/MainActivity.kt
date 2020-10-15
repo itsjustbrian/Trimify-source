@@ -1,23 +1,23 @@
 package com.trimifydev.trimify
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.LiveData
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
-import timber.log.Timber
 import kotlin.math.floor
-import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -42,6 +42,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        //val audioManager = this.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
         // Get layout items
         albumCoverView = findViewById<View>(R.id.imageView) as ImageView
         trackName = findViewById<View>(R.id.name) as TextView
@@ -52,13 +54,7 @@ class MainActivity : AppCompatActivity() {
         topAppBar = findViewById<View>(R.id.topAppBar) as MaterialToolbar
 
         startEndSeek.setLabelFormatter { value: Float ->
-            val totalSeconds = (value / 1000).roundToInt()
-            var formattedTime = ""
-            val minutes = floor(totalSeconds / 60 % 60.toDouble()).toInt()
-            val seconds = totalSeconds % 60
-            formattedTime += "$minutes:"
-            formattedTime += "%02d".format(seconds)
-            formattedTime
+            formatTime(value)
         }
 
         topAppBar.setOnMenuItemClickListener { menuItem ->
@@ -102,8 +98,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderPlaybackRange(playbackRange: PlaybackRange) {
-
-        Timber.d("REDNERING")
 
         // don't want to process input while track is changing
         onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }

@@ -18,6 +18,8 @@ class PlaybackRangeListAdapter internal constructor(
     class PlaybackRangeViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val primaryText: TextView = itemView.findViewById(R.id.primary_text)
         val secondaryText: TextView = itemView.findViewById(R.id.secondary_text)
+        val metadataPrimaryText: TextView = itemView.findViewById(R.id.metadata_primary_text)
+        val metadataSecondaryText: TextView = itemView.findViewById(R.id.metadata_secondary_text)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaybackRangeViewHolder {
@@ -29,6 +31,8 @@ class PlaybackRangeListAdapter internal constructor(
         val currentItem = playbackRanges[position]
         holder.primaryText.text = currentItem.name
         holder.secondaryText.text = currentItem.artist
+        holder.metadataPrimaryText.text = formatTimeRange(currentItem.start, currentItem.end)
+        holder.metadataSecondaryText.text = formatTime(currentItem.duration)
         holder.itemView.setOnClickListener { listener(currentItem) }
     }
 

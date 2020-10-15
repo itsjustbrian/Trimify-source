@@ -40,11 +40,16 @@ class SpotifyControllerService : LifecycleService() {
     var lastPlayerState: PlayerState? = null
     var processingTrackChange = false
     var skippedIntro = false
+    var seekJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
 
         startForeground(1, createNotification())
+
+        spotifyDataRepository.volumeState.observe(this) {
+            Timber.d("${it.mVolume}")
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -133,8 +138,10 @@ class SpotifyControllerService : LifecycleService() {
         if (playbackRange.start > 0 && !skippedIntro) {
             skippedIntro = true
             Timber.d("Skipping intro")
-            lifecycleScope.launch(Dispatchers.Default) {
+            seekJob?.run { if (isActive) cancel() }
+            seekJob = lifecycleScope.launch(Dispatchers.Default) {
                 try {
+                    delay(1000)
                     spotifyDataRepository.seekTo(playbackRange.start)
                 } catch (e: SpotifyDisconnectedException) {
                     Timber.d("Intro skip failed")

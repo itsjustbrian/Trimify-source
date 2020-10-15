@@ -1,16 +1,10 @@
 package com.trimifydev.trimify
 
-import android.graphics.Bitmap
 import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
 import com.spotify.protocol.types.ImageUri
-import dagger.hilt.android.scopes.ActivityRetainedScoped
-import dagger.hilt.android.scopes.ActivityScoped
-import dagger.hilt.android.scopes.FragmentScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import timber.log.Timber
-import javax.inject.Inject
 
 class EditPlaybackRangeViewModel @ViewModelInject constructor(
         realtimePlaybackRangeRepository: RealtimePlaybackRangeRepository,

@@ -6,9 +6,11 @@ import androidx.lifecycle.Observer
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
 import com.spotify.protocol.client.CallResult
+import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.ImageUri
 import com.spotify.protocol.types.PlayerState
+import com.spotify.protocol.types.VolumeState
 import kotlinx.coroutines.*
 import timber.log.Timber
 import java.util.*
@@ -19,12 +21,44 @@ class SpotifyDataRepository @Inject constructor(
         private val spotifyConnection: SpotifyConnection,
 ) {
 
+    suspend fun pause() {
+        return runPlayerCommand(4000) { it.playerApi.pause() }
+    }
+
+    suspend fun resume() {
+        return runPlayerCommand(4000) { it.playerApi.resume() }
+    }
+
     suspend fun skipNext() {
-        return runPlayerCommand(spotifyConnection.getConnection(), 5000) { it.playerApi.skipNext() }
+        return runPlayerCommand( 4000) { it.playerApi.skipNext() }
     }
 
     suspend fun seekTo(position: Long) {
-        return runPlayerCommand(spotifyConnection.getConnection(), 5000) { it.playerApi.seekTo(position) }
+        return runPlayerCommand( 4000) { it.playerApi.seekTo(position) }
+    }
+
+    val volumeState = object: MutableLiveData<VolumeState>() {
+        val mutableLiveData = this
+        var playerStateSubscription: Subscription<VolumeState>? = null
+
+        val observer = Observer<ConnectionStatus> { connectionStatus ->
+            playerStateSubscription = connectionStatus.connection?.run {
+                spotifyConnection.getConnection()?.run { connectApi.subscribeToVolumeState().setEventCallback {
+                    mutableLiveData.value = it
+                }}
+            }
+        }
+
+        override fun onActive() {
+            super.onActive()
+            spotifyConnection.getStatus().observeForever(observer)
+        }
+
+        override fun onInactive() {
+            super.onInactive()
+            playerStateSubscription?.cancel()
+            spotifyConnection.getStatus().removeObserver(observer)
+        }
     }
 
     fun getImage(uri: ImageUri) : LiveData<Bitmap?> {
@@ -59,9 +93,9 @@ class SpotifyDataRepository @Inject constructor(
         return runDataCommand(spotifyConnection.getConnection(),1000) { it.playerApi.playerState }
     }
 
-    private suspend fun runPlayerCommand(spotifyAppRemote: SpotifyAppRemote?, timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<Empty>) {
+    private suspend fun runPlayerCommand(timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<Empty>) {
         return withTimeout(timeoutMillis) {
-            runSpotifyCommand(spotifyAppRemote, f)
+            runSpotifyCommand(spotifyConnection.getConnection(), f)
         }
     }
 
