@@ -6,9 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-
     <TextView
-        android:id="@+id/textView"
+        android:id="@+id/error_message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -18,11 +17,12 @@
         tools:text="Spotify connection error message" />
 
     <Button
-        android:id="@+id/button"
+        android:id="@+id/reconnect_button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:text="@string/reconnect"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textView"
-        tools:text="Reconnect" />
+        app:layout_constraintTop_toBottomOf="@+id/error_message" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

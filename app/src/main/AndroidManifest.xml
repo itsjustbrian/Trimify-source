@@ -15,7 +15,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApp"
         android:allowBackup="true">
-        <activity android:name="com.trimifydev.trimify.SelectTrackActivity" />
         <activity android:name="com.trimifydev.trimify.MainActivity" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -8,4 +8,12 @@
     <string name="channel_name">Persistent notification</string>
     <string name="service_notification_text">Tap to open</string>
     <string name="service_notification_title">Trimify controller</string>
+    <string name="reconnect">Reconnect</string>
+    <string name="could_not_spotify_app_error_message">Spotify is not installed. Trimify needs Spotify to be installed on this device to connect. Install Spotify and then try reconnecting</string>
+    <string name="spotify_logged_out_error_message">Spotify is not logged in on this device. Go to the Spotify app and log in and then try reconnecting</string>
+    <string name="spotify_user_auth_error_message">For Trimify to work, you need to authorize it to connect to and control Spotify. Reconnect and click "Accept" to grant Trimify permission</string>
+    <string name="spotify_connect_unsupported_error_message">The version of Spotify on this device doesn\'t support remote connection. Try updating Spotify in the Play Store and then try reconnecting</string>
+    <string name="spotify_offline_error_message">Spotify is set to "Offline Mode" and can\'t establish a connection. Switch "Offline Mode" off and then try reconnecting</string>
+    <string name="unexpected_spotify_error_message">Uh oh! Trimify disconnected unexpectedly.</string>
+
 </resources>

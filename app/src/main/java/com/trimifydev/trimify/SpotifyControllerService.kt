@@ -46,10 +46,6 @@ class SpotifyControllerService : LifecycleService() {
         super.onCreate()
 
         startForeground(1, createNotification())
-
-        spotifyDataRepository.volumeState.observe(this) {
-            Timber.d("${it.mVolume}")
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

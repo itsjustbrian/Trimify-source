@@ -85,6 +85,10 @@ class SpotifyConnection @Inject constructor(
             connectionStatus.value = ConnectionStatus.Disconnected()
         }
 
+        fun deliverError(t: Throwable) {
+            connectionStatus.value = ConnectionStatus.Error(t as SpotifyAppRemoteException)
+        }
+
         private fun getSpotifyAppRemote() {
             val connectionParams = ConnectionParams.Builder(CLIENT_ID)
                     .setRedirectUri(REDIRECT_URI)
@@ -106,14 +110,17 @@ class SpotifyConnection @Inject constructor(
                         }
 
                         override fun onFailure(t: Throwable) {
-                            connectionStatus.value = ConnectionStatus.Error(t as SpotifyAppRemoteException)
+                            Timber.d(t)
 
                             if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
                                 CoroutineScope(Dispatchers.Main).launch {
                                     delay(1000)
                                     connect()
                                 }
+                                return
                             }
+
+                            deliverError(t)
 
                             if (t is SpotifyRemoteServiceException || t is AuthenticationFailedException) {
                                 Timber.e(t)

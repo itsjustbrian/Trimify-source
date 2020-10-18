@@ -1,19 +1,57 @@
 package com.trimifydev.trimify
 
 import android.content.Context
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+class SelectTrackFragment : Fragment() {
+
+    private val viewModel: PlaybackRangesViewModel by activityViewModels()
+    private lateinit var viewAdapter: PlaybackRangeListAdapter
+    private lateinit var viewManager: RecyclerView.LayoutManager
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+        val view = inflater.inflate(R.layout.fragment_select_track, container, false)
+
+        val navController = findNavController()
+
+        viewManager = LinearLayoutManager(activity)
+        viewAdapter = PlaybackRangeListAdapter {
+            viewModel.onPlaybackRangeSelected(it.trackUID)
+            navController.navigate(R.id.action_selectTrackFragment_to_editPlaybackRangeFragment)
+        }
+
+        view.findViewById<RecyclerView>(R.id.playback_range_list).run {
+            setHasFixedSize(true)
+            layoutManager = viewManager
+            adapter = viewAdapter
+        }
+
+        viewModel.allPlaybackRanges.observe(viewLifecycleOwner) {
+            viewAdapter.setPlaybackRanges(it)
+        }
+
+        return view
+    }
+}
 
 class PlaybackRangeListAdapter internal constructor(
-        context: Context,
         private val listener: (PlaybackRange) -> Unit
 ) : RecyclerView.Adapter<PlaybackRangeListAdapter.PlaybackRangeViewHolder>() {
 
-    private val inflater: LayoutInflater = LayoutInflater.from(context)
-    private var playbackRanges = emptyList<PlaybackRange>() // Cached copy of words
+    private var playbackRanges = emptyList<PlaybackRange>()
 
     class PlaybackRangeViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val primaryText: TextView = itemView.findViewById(R.id.primary_text)
@@ -23,7 +61,7 @@ class PlaybackRangeListAdapter internal constructor(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaybackRangeViewHolder {
-        val itemView = inflater.inflate(R.layout.recyclerview_item, parent, false)
+        val itemView = LayoutInflater.from(parent.context).inflate(R.layout.recyclerview_item, parent, false)
         return PlaybackRangeViewHolder(itemView)
     }
 

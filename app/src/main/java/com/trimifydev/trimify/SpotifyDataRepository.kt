@@ -37,30 +37,6 @@ class SpotifyDataRepository @Inject constructor(
         return runPlayerCommand( 4000) { it.playerApi.seekTo(position) }
     }
 
-    val volumeState = object: MutableLiveData<VolumeState>() {
-        val mutableLiveData = this
-        var playerStateSubscription: Subscription<VolumeState>? = null
-
-        val observer = Observer<ConnectionStatus> { connectionStatus ->
-            playerStateSubscription = connectionStatus.connection?.run {
-                spotifyConnection.getConnection()?.run { connectApi.subscribeToVolumeState().setEventCallback {
-                    mutableLiveData.value = it
-                }}
-            }
-        }
-
-        override fun onActive() {
-            super.onActive()
-            spotifyConnection.getStatus().observeForever(observer)
-        }
-
-        override fun onInactive() {
-            super.onInactive()
-            playerStateSubscription?.cancel()
-            spotifyConnection.getStatus().removeObserver(observer)
-        }
-    }
-
     fun getImage(uri: ImageUri) : LiveData<Bitmap?> {
         return object: MutableLiveData<Bitmap?>() {
             private val mutableLiveData = this
@@ -91,6 +67,10 @@ class SpotifyDataRepository @Inject constructor(
 
     suspend fun getPlayerState() : PlayerState? {
         return runDataCommand(spotifyConnection.getConnection(),1000) { it.playerApi.playerState }
+    }
+
+    fun getConnectionStatus() : LiveData<ConnectionStatus> {
+        return spotifyConnection.getStatus()
     }
 
     private suspend fun runPlayerCommand(timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<Empty>) {

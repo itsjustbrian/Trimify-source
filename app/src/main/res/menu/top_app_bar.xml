@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/list"
+        android:id="@+id/action_editPlaybackRangeFragment_to_selectTrackFragment"
         android:icon="@drawable/ic_list"
         android:title="@string/trimmed_tracks"
         android:contentDescription="@string/content_description_trimmed_tracks"
