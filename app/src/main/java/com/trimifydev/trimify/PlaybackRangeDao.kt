@@ -7,7 +7,10 @@ import androidx.room.*
 interface PlaybackRangeDao {
 
     @Query("SELECT * FROM playbackrange WHERE track_uid = :trackUID LIMIT 1")
-    suspend fun get(trackUID: String): PlaybackRange?
+    fun get(trackUID: String): LiveData<PlaybackRange?>
+
+    @Query("SELECT * FROM playbackrange WHERE track_uid = :trackUID LIMIT 1")
+    suspend fun getOnce(trackUID: String): PlaybackRange?
 
     @Query("SELECT * FROM playbackrange")
     fun getAll(): LiveData<List<PlaybackRange>>

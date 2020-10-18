@@ -13,4 +13,4 @@ class PlaybackRange(@field:ColumnInfo(name = "track_uid")
                     @field:ColumnInfo(name = "name") var name: String,
                     @field:ColumnInfo(name = "artist") var artist: String,
                     @field:ColumnInfo(name = "duration") var duration: Long,
-                    @field:ColumnInfo(name = "imageUri") var imageUri: String?) : Serializable
+                    @field:ColumnInfo(name = "imageUri") var imageUri: String?)

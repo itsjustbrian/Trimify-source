@@ -1,38 +1,57 @@
 package com.trimifydev.trimify
 
 import android.app.*
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.Observer
+import androidx.lifecycle.lifecycleScope
+import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
+import com.spotify.protocol.client.CallResult
+import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.PlayerState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.*
 import timber.log.Timber
+import javax.inject.Inject
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
+@AndroidEntryPoint
+class SpotifyControllerService : LifecycleService() {
+    @Inject lateinit var playbackRangeDao: PlaybackRangeDao
+    @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
 
-class SpotifyControllerService : Service() {
     val CHANNEL_ID = "PersistentNotification"
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private var isServiceStarted = false
-    private var spotifyAppRemote: SpotifyAppRemote? = null
-    private lateinit var playbackRangeDao: PlaybackRangeDao
 
-    var lastPlayerState: PlayerState? = null
     var currentPlaybackRange: PlaybackRange? = null
+    var lastPlayerState: PlayerState? = null
     var processingTrackChange = false
-    var introSkipped = false
+    var skippedIntro = false
+    var seekJob: Job? = null
 
     override fun onCreate() {
+        super.onCreate()
+
         startForeground(1, createNotification())
-        playbackRangeDao = AppDatabase.getDatabase(application).playbackRangeDao()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Timber.v("onStartCommand executed with startId: $startId")
+        super.onStartCommand(intent, flags, startId)
+
+        Timber.d("onStartCommand executed with startId: $startId")
         if (intent != null) {
             val action = intent.action
             Timber.v("using an intent with action $action")
@@ -50,12 +69,9 @@ class SpotifyControllerService : Service() {
     }
 
     override fun onBind(intent: Intent): IBinder? {
+        super.onBind(intent)
         // We don't provide binding, so return null
         return null
-    }
-
-    override fun onDestroy() {
-        SpotifyAppRemoteSingleton.disconnect(baseContext)
     }
 
     private fun startService() {
@@ -64,34 +80,34 @@ class SpotifyControllerService : Service() {
         isServiceStarted = true
         setServiceState(this, ServiceState.STARTED)
 
-        pollSpotifyState()
-        SpotifyAppRemoteSingleton.onDisconnect(baseContext) {
-            pollSpotifyState()
+        wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager).run {
+            newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SpotifyControllerService::lock").apply {
+                acquire()
+            }
         }
+
+        pollSpotifyState()
     }
 
     private fun pollSpotifyState() {
-        CoroutineScope(Dispatchers.Main).launch {
-            spotifyAppRemote = SpotifyAppRemoteSingleton.getConnection(baseContext)
-
-            launch(Dispatchers.Default) {
-                while (isServiceStarted && SpotifyAppRemoteSingleton.isConnected()) {
-                    spotifyAppRemote?.run { playerApi.playerState.setResultCallback { playerState ->
-                        CoroutineScope(Dispatchers.Default).launch {
-                            processPlayerState(playerState)
-                            lastPlayerState = playerState
-                        }
-                    }}
-                    delay(250)
+        lifecycleScope.launch(Dispatchers.Default) {
+            while (isServiceStarted) {
+                val playerState = spotifyDataRepository.getPlayerState()
+                if (playerState != null) {
+                    processPlayerState(playerState)
+                    lastPlayerState = playerState
                 }
+                delay(400)
             }
         }
     }
 
     private fun stopService() {
         Timber.v("Stopping controller service")
-        SpotifyAppRemoteSingleton.disconnect(baseContext)
         try {
+            wakeLock?.let {
+                if (it.isHeld) it.release()
+            }
             stopForeground(true)
             stopSelf()
         } catch (e: Exception) {
@@ -101,47 +117,48 @@ class SpotifyControllerService : Service() {
         setServiceState(this, ServiceState.STOPPED)
     }
 
-    @Synchronized private suspend fun processPlayerState(playerState: PlayerState) { spotifyAppRemote?.run {
+    private suspend fun processPlayerState(playerState: PlayerState) {
+
         val track = playerState.track ?: return
 
         if (track.uri != lastPlayerState?.track?.uri) {
             processingTrackChange = false
-            introSkipped = false
-            currentPlaybackRange = playbackRangeDao.get(track.uri)
+            skippedIntro = false
+            currentPlaybackRange = playbackRangeDao.getOnce(track.uri)
         }
 
-        val playbackRange: PlaybackRange? = currentPlaybackRange
+        val playbackRange = currentPlaybackRange
 
         if (processingTrackChange || playbackRange == null) return
 
-        if (playbackRange.start > 0) {
-            if (!introSkipped) {
-                introSkipped = true
-                playerApi.seekTo(playbackRange.start)
-                return
-            }
-
-            val lastPosition = lastPlayerState?.playbackPosition ?: 0
-            if (playerState.playbackPosition < playbackRange.start &&
-                    track.uri == lastPlayerState?.track?.uri &&
-                    lastPosition >= playbackRange.start) {
-                // Go to previous track if last position is within 3 seconds of start of playback range
-                // otherwise, go back to start of playback range
-                if (lastPosition < playbackRange.start + 3000) {
-                    processingTrackChange = true
-                    playerApi.skipPrevious()
-                } else {
-                    introSkipped = false
+        if (playbackRange.start > 0 && !skippedIntro) {
+            skippedIntro = true
+            Timber.d("Skipping intro")
+            seekJob?.run { if (isActive) cancel() }
+            seekJob = lifecycleScope.launch(Dispatchers.Default) {
+                try {
+                    delay(1000)
+                    spotifyDataRepository.seekTo(playbackRange.start)
+                } catch (e: SpotifyDisconnectedException) {
+                    Timber.d("Intro skip failed")
+                    skippedIntro = false
                 }
-                return
             }
         }
 
         if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
             processingTrackChange = true
-            playerApi.skipNext()
+            Timber.d("Skipping outro")
+            lifecycleScope.launch(Dispatchers.Default) {
+                try {
+                    spotifyDataRepository.skipNext()
+                } catch (e: SpotifyDisconnectedException) {
+                    Timber.d("Outro skip failed")
+                    processingTrackChange = false
+                }
+            }
         }
-    }}
+    }
 
     private fun createNotification(): Notification {
 
