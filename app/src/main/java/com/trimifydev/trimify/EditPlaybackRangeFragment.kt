@@ -1,13 +1,14 @@
 package com.trimifydev.trimify
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.navigation.NavOptions
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.slider.RangeSlider
@@ -30,6 +31,7 @@ class EditPlaybackRangeFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_edit_playback_range, container, false)
+        val navController = findNavController()
 
         albumCoverView = view.findViewById<View>(R.id.imageView) as ImageView
         trackName = view.findViewById<View>(R.id.name) as TextView
@@ -37,6 +39,15 @@ class EditPlaybackRangeFragment : Fragment() {
         startEndSeek = view.findViewById<View>(R.id.startEndSeek) as RangeSlider
         liveUpdatesSwitch = view.findViewById<View>(R.id.liveUpdatesSwitch) as SwitchMaterial
         controllerServiceSwitch = view.findViewById<View>(R.id.controllerServiceSwitch) as SwitchMaterial
+        val startTimeDisplay = view.findViewById<View>(R.id.startTime) as TextView
+
+        (view.findViewById<View>(R.id.error_button) as Button).setOnClickListener {
+            couldNotFindSpotifyApp()
+        }
+
+        viewModel.welcomePageShown.observe(viewLifecycleOwner) {
+            if (!it) navController.navigate(R.id.action_editPlaybackRangeFragment_to_welcomeFragment)
+        }
 
         startEndSeek.setLabelFormatter { value: Float ->
             formatTime(value)
@@ -61,6 +72,10 @@ class EditPlaybackRangeFragment : Fragment() {
             albumCoverView.setImageBitmap(it)
         }
 
+        viewModel.startTime.observe(viewLifecycleOwner) {
+            startTimeDisplay.text = formatTime(it)
+        }
+
         return view
     }
 
@@ -73,7 +88,6 @@ class EditPlaybackRangeFragment : Fragment() {
         super.onResume()
 
         liveUpdatesSwitch.setOnCheckedChangeListener { _, isChecked ->
-            couldNotFindSpotifyApp()
             viewModel.setIsLive(isChecked)
         }
 
@@ -118,5 +132,15 @@ class EditPlaybackRangeFragment : Fragment() {
         }
 
         startEndSeek.addOnChangeListener(onSeekValueChanged)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setHasOptionsMenu(true)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        super.onCreateOptionsMenu(menu, inflater)
+        menu.findItem(R.id.action_editPlaybackRangeFragment_to_selectTrackFragment).isVisible = true
     }
 }

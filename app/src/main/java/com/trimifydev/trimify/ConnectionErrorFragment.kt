@@ -19,16 +19,16 @@ class ConnectionErrorFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_connection_error, container, false)
 
-        val errorMessage: TextView = view.findViewById(R.id.error_message)
+        val errorMessage: TextView = view.findViewById(R.id.welcome_message)
         val reconnectButton: Button = view.findViewById(R.id.reconnect_button)
 
         reconnectButton.setOnClickListener {
-            SpotifyConnection.connect()
+            viewModel.connectToSpotify()
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {
-            if (it.error == null) findNavController().navigate(R.id.editPlaybackRangeFragment)
-            else errorMessage.text = getErrorMessage(it.error)
+            if (it.connection == null) findNavController().navigate(R.id.action_connectionErrorFragment_to_editPlaybackRangeFragment)
+            else if (it.error != null) errorMessage.text = getErrorMessage(it.error)
         }
 
         return view

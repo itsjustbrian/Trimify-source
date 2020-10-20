@@ -15,28 +15,33 @@ class PlaybackRangesViewModel @ViewModelInject constructor(
 ) : ViewModel() {
 
     private val isLive = MutableLiveData(true)
-    private val realtimePlaybackRange = playbackRangeRepository.realtimePlaybackRange
+    private val realtimePlaybackRange = Transformations.switchMap(isLive) {
+        if (it) playbackRangeRepository.realtimePlaybackRange else null
+    }
     private val selectedPlaybackRangeId = MutableLiveData<String>()
     private val selectedPlaybackRange = Transformations.switchMap(selectedPlaybackRangeId) { id ->
         playbackRangeRepository.getPlaybackRange(id)
     }
-    val playbackRange = object : MediatorLiveData<PlaybackRange>() {
-        val playbackRangeObserver = Observer<PlaybackRange?> {
-            if (it != null && this.value?.trackUID != it.trackUID) this.value = it
-        }
+    private val playbackRangeIsSelected = object: MediatorLiveData<Boolean>() {
         init {
-            this.addSource(isLive) {
-                if (it) this.addSource(realtimePlaybackRange, playbackRangeObserver)
-                else this.removeSource(realtimePlaybackRange)
-            }
-            this.addSource(selectedPlaybackRangeId) {
-                this.removeSource(realtimePlaybackRange)
-                this.addSource(selectedPlaybackRange, playbackRangeObserver)
+            this.addSource(isLive) { if (it) this.value = false }
+            this.addSource(selectedPlaybackRangeId) { this.value = true }
+        }
+    }
+    val playbackRange = object : MediatorLiveData<PlaybackRange>() {
+        val currentStream = Transformations.switchMap(playbackRangeIsSelected) {
+            if (it) selectedPlaybackRange else realtimePlaybackRange
+        }
+        val currentPlaybackRange: PlaybackRange? = null
+        init {
+            this.addSource(currentStream) {
+                if (currentPlaybackRange?.trackUID != it?.trackUID) this.value = it
             }
         }
     }
     val allPlaybackRanges = playbackRangeRepository.allPlaybackRanges
-    val controllerEnabled: LiveData<Boolean> = settingsRepository.getControllerEnabled()
+    val controllerEnabled = settingsRepository.controllerEnabled
+    val welcomePageShown = settingsRepository.welcomePageShown
 
     val albumImage = Transformations.switchMap(playbackRange) {
         it?.run { spotifyDataRepository.getImage(ImageUri(imageUri)) }
@@ -54,6 +59,14 @@ class PlaybackRangesViewModel @ViewModelInject constructor(
         settingsRepository.setControllerEnabled(enabled)
     }
 
+    fun onWelcomePageFinished() {
+        settingsRepository.setWelcomePageShown(true)
+    }
+
+    fun connectToSpotify() {
+        SpotifyConnection.connect()
+    }
+
     fun getConnectionStatus() : LiveData<ConnectionStatus> {
         return spotifyDataRepository.getConnectionStatus()
     }
@@ -67,5 +80,9 @@ class PlaybackRangesViewModel @ViewModelInject constructor(
     fun onPlaybackRangeSelected(id: String) {
         setIsLive(false)
         selectedPlaybackRangeId.value = id
+    }
+
+    init {
+        //settingsRepository.setWelcomePageShown(false)
     }
 }

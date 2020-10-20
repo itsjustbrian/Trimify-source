@@ -8,6 +8,7 @@
         android:icon="@drawable/ic_list"
         android:title="@string/trimmed_tracks"
         android:contentDescription="@string/content_description_trimmed_tracks"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="ifRoom"
+        android:visible="false"/>
 
 </menu>

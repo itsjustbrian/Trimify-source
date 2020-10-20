@@ -3,6 +3,7 @@ package com.trimifydev.trimify
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
@@ -10,35 +11,23 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 enum class Setting {
-    CONTROLLER_ENABLED
+    CONTROLLER_ENABLED,
+    WELCOME_PAGE_SHOWN
 }
 
 class SettingsReposity @Inject constructor(
         @ApplicationContext private val context: Context
 ) {
     private val name = "SETTINGS_KEY"
-    private val controllerEnabled = MutableLiveData<Boolean>()
-    private val sharedPrefs = getPreferences()
-
-    init {
-        // defaults
-        controllerEnabled.value = sharedPrefs.getBoolean(Setting.CONTROLLER_ENABLED.name, true)
-    }
+    private val sharedPrefs = LiveSharedPreferences(context.getSharedPreferences(name, 0))
+    val controllerEnabled = sharedPrefs.get(Setting.CONTROLLER_ENABLED.name, true)
+    var welcomePageShown = sharedPrefs.get(Setting.WELCOME_PAGE_SHOWN.name, false)
 
     fun setControllerEnabled(enabled: Boolean) {
-        if (enabled != sharedPrefs.getBoolean(Setting.CONTROLLER_ENABLED.name, true)) {
-            sharedPrefs.edit {
-                putBoolean(Setting.CONTROLLER_ENABLED.name, enabled)
-                controllerEnabled.value = enabled
-            }
-        }
+        sharedPrefs.set(Setting.CONTROLLER_ENABLED.name, enabled)
     }
 
-    fun getControllerEnabled() : MutableLiveData<Boolean> {
-        return controllerEnabled
-    }
-
-    private fun getPreferences(): SharedPreferences {
-        return context.getSharedPreferences(name, 0)
+    fun setWelcomePageShown(shown: Boolean) {
+        sharedPrefs.set(Setting.WELCOME_PAGE_SHOWN.name, shown)
     }
 }

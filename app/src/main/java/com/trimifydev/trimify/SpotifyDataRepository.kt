@@ -6,6 +6,7 @@ import androidx.lifecycle.Observer
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
 import com.spotify.protocol.client.CallResult
+import com.spotify.protocol.client.PendingResult
 import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.ImageUri
@@ -86,8 +87,10 @@ class SpotifyDataRepository @Inject constructor(
     }
 
     private suspend fun <T> runSpotifyCommand(spotifyAppRemote: SpotifyAppRemote?, f: (SpotifyAppRemote) -> CallResult<T>): T? = suspendCancellableCoroutine { cont ->
+        var task: PendingResult<T>? = null
+        cont.invokeOnCancellation { task?.cancel() }
         spotifyAppRemote?.run {
-            f(this).setResultCallback { if (cont.isActive) cont.resume(it) }
+            task = f(this).setResultCallback { if (cont.isActive) cont.resume(it) }
                     .setErrorCallback { if (cont.isActive) cont.resume(null) }
         } ?: cont.resume(null)
     }

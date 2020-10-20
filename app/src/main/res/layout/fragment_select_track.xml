@@ -6,8 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
-    android:paddingBottom="@dimen/big_padding"
-    android:paddingTop="@dimen/big_padding"
+    android:paddingBottom="@dimen/standard_spacing"
+    android:paddingTop="@dimen/standard_spacing"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toTopOf="parent"
     tools:listitem="@layout/recyclerview_item" />

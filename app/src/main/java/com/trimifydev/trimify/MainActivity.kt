@@ -31,7 +31,9 @@ class MainActivity : AppCompatActivity() {
         val navController = navHostFragment.navController
         val toolbar = findViewById<Toolbar>(R.id.topAppBar)
 
-        val appBarConfiguration = AppBarConfiguration(setOf(navController.graph.startDestination, R.id.connectionErrorFragment))
+        val appBarConfiguration = AppBarConfiguration(setOf(navController.graph.startDestination,
+                R.id.welcomeFragment,
+                R.id.connectionErrorFragment))
         toolbar.setupWithNavController(navController, appBarConfiguration)
 
         setSupportActionBar(toolbar)

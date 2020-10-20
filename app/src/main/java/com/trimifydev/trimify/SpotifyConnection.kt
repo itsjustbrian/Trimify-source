@@ -69,8 +69,8 @@ class SpotifyConnection @Inject constructor(
         fun connect() {
             CoroutineScope(Dispatchers.Main).launch {
                 mutex.withLock {
-                    if (connectionStatus.value is ConnectionStatus.Disconnected ||
-                            connectionStatus.value is ConnectionStatus.Error) {
+                    if (connectionStatus.value?.connection?.isConnected != true &&
+                            connectionStatus.value !is ConnectionStatus.Connecting) {
                         connectionStatus.value = ConnectionStatus.Connecting()
                         Timber.d("connecting")
                         getSpotifyAppRemote()
@@ -113,6 +113,7 @@ class SpotifyConnection @Inject constructor(
                             Timber.d(t)
 
                             if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
+                                disconnect()
                                 CoroutineScope(Dispatchers.Main).launch {
                                     delay(1000)
                                     connect()

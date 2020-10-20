@@ -38,18 +38,18 @@ class PlaybackRangeRepository @Inject constructor(
 
         init {
             var playerState: PlayerState? = null
-            var playbackRange: PlaybackRange?
 
-            this.addSource(realtimePlayerState) { newPlayerState ->
-                val lastTrackId = playerState?.track?.uri
-                val newTrackId = newPlayerState?.track?.uri
-                playerState = newPlayerState
-                if (newTrackId != lastTrackId) {
-                    lastTrackId?.let { this.removeSource(playbackRangeDao.get(lastTrackId)) }
-                    newTrackId?.let { this.addSource(playbackRangeDao.get(newTrackId)) { newPlaybackRange ->
-                        playbackRange = newPlaybackRange
-                        this.value = combine(playerState, playbackRange) }}
-                }
+            val currentTrackId = Transformations.map(realtimePlayerState) {
+                playerState = it
+                it?.track?.uri
+            }
+
+            val currentPlaybackRange = Transformations.switchMap(currentTrackId) {
+               it?.let { playbackRangeDao.get(it) }
+            }
+
+            this.addSource(currentPlaybackRange) {
+                this.value = combine(playerState, it)
             }
         }
     }
