@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -30,7 +31,8 @@ class SelectTrackFragment : Fragment() {
         viewManager = LinearLayoutManager(activity)
         viewAdapter = PlaybackRangeListAdapter {
             viewModel.onPlaybackRangeSelected(it.trackUID)
-            navController.navigate(R.id.action_selectTrackFragment_to_editPlaybackRangeFragment)
+            val bundle = bundleOf(PLAYBACK_RANGE_KEY to it)
+            navController.navigate(R.id.action_selectTrackFragment_to_editPlaybackRangeFragment, bundle)
         }
 
         view.findViewById<RecyclerView>(R.id.playback_range_list).run {
@@ -44,6 +46,10 @@ class SelectTrackFragment : Fragment() {
         }
 
         return view
+    }
+
+    companion object {
+        const val PLAYBACK_RANGE_KEY = "test"
     }
 }
 

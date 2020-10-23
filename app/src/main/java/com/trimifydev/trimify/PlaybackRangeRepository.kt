@@ -14,7 +14,7 @@ class PlaybackRangeRepository @Inject constructor(
     val allPlaybackRanges: LiveData<List<PlaybackRange>> = playbackRangeDao.getAll()
 
     private val realtimePlayerState = playerStateSubscription.getPlayerState()
-    val realtimePlaybackRange = object : MediatorLiveData<PlaybackRange?>() {
+    val realtimePlaybackRange = object : MediatorLiveData<Event<PlaybackRange?>>() {
         fun combine(playerState: PlayerState?, playbackRange: PlaybackRange?) : PlaybackRange? {
             if (playerState?.track == null) return null
 
@@ -49,7 +49,7 @@ class PlaybackRangeRepository @Inject constructor(
             }
 
             this.addSource(currentPlaybackRange) {
-                this.value = combine(playerState, it)
+                this.value = Event(combine(playerState, it))
             }
         }
     }

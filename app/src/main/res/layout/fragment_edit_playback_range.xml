@@ -21,8 +21,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/error_button"
-        app:srcCompat="@drawable/album_placeholder"
-        tools:srcCompat="@tools:sample/avatars" />
+        app:srcCompat="@drawable/album_placeholder" />
 
     <TextView
         android:id="@+id/name"

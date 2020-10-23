@@ -35,7 +35,7 @@ class SpotifyConnection @Inject constructor(
         return connectionStatus.value?.connection
     }
 
-    fun register() {
+    private fun register() {
         val lifecycleOwnerCode = lifecycleOwner.hashCode()
         if (!connectedLifecycleOwners.contains(lifecycleOwnerCode)) {
             connectedLifecycleOwners[lifecycleOwnerCode] = true
@@ -43,7 +43,7 @@ class SpotifyConnection @Inject constructor(
         }
     }
 
-    fun deregister() {
+    private fun deregister() {
         connectedLifecycleOwners.remove(lifecycleOwner.hashCode())
         if (connectedLifecycleOwners.isNullOrEmpty()) {
             disconnect()
@@ -57,8 +57,8 @@ class SpotifyConnection @Inject constructor(
     fun onStop(lifecycleOwner: LifecycleOwner) = deregister()
 
     companion object {
-        private val CLIENT_ID = "e641281f586947d0ad69f4573c9f067c"
-        private val REDIRECT_URI = "http://com.trimifydev.trimify/callback"
+        private const val CLIENT_ID = "e641281f586947d0ad69f4573c9f067c"
+        private const val REDIRECT_URI = "http://com.trimifydev.trimify/callback"
 
         // Singleton allows only one connection
         private var connectionStatus = MutableLiveData<ConnectionStatus>(ConnectionStatus.Disconnected())
@@ -66,11 +66,12 @@ class SpotifyConnection @Inject constructor(
         private val connectedLifecycleOwners: HashMap<Int, Boolean> = HashMap()
         private val mutex: Mutex = Mutex()
 
-        fun connect() {
+        fun connect(forceReconnect: Boolean = false) {
             CoroutineScope(Dispatchers.Main).launch {
                 mutex.withLock {
                     if (connectionStatus.value?.connection?.isConnected != true &&
-                            connectionStatus.value !is ConnectionStatus.Connecting) {
+                            connectionStatus.value !is ConnectionStatus.Connecting &&
+                            (connectionStatus.value !is ConnectionStatus.Error || forceReconnect)) {
                         connectionStatus.value = ConnectionStatus.Connecting()
                         Timber.d("connecting")
                         getSpotifyAppRemote()
@@ -100,13 +101,13 @@ class SpotifyConnection @Inject constructor(
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
                             connectionStatus.value = ConnectionStatus.Connected(spotifyAppRemote)
                             // Reconnect every 30 minutes
-//                            CoroutineScope(Dispatchers.Main).launch {
-//                                delay(1000 * 60 * 30)
-//                                if (connectionStatus.value is ConnectionStatus.Connected) {
-//                                    disconnect()
-//                                    connect()
-//                                }
-//                            }
+                            CoroutineScope(Dispatchers.Main).launch {
+                                delay(1000 * 60 * 30)
+                                if (connectionStatus.value is ConnectionStatus.Connected) {
+                                    disconnect()
+                                    connect()
+                                }
+                            }
                         }
 
                         override fun onFailure(t: Throwable) {

@@ -1,5 +1,9 @@
 package com.trimifydev.trimify
 
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MediatorLiveData
+import androidx.lifecycle.Observer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -21,16 +25,24 @@ fun <T> debounce(delayMs: Long = 500L,
     }
 }
 
+fun <T> LiveData<T>.distinctUntilChanged(compare: T?.(T?) -> Boolean = { this == it }): LiveData<T> = MediatorLiveData<T>().also { mediator ->
+    mediator.addSource(this) { newValue ->
+        if(!newValue.compare(value)) {
+            mediator.postValue(newValue)
+        }
+    }
+}
+
 fun formatTimeRange(start: Long, end: Long) : String {
     return "${formatTime(start)} \u2014 ${formatTime(end)}"
 }
 
 fun formatTime(value: Float) : String {
-    return formatSeconds((value / 1000).roundToInt())
+    return formatSeconds(floor(value / 1000).toInt())
 }
 
 fun formatTime(value: Long) : String {
-    return formatSeconds((value / 1000F).roundToInt())
+    return formatSeconds(floor(value / 1000F).toInt())
 }
 
 private fun formatSeconds(totalSeconds: Int) : String {
