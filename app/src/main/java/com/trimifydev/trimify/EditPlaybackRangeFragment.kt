@@ -116,6 +116,7 @@ class EditPlaybackRangeFragment : Fragment() {
         trackArtist.text = playbackRange.artist
         startTimeDisplay.text = formatTime(playbackRange.start)
         endTimeDisplay.text = formatTime(playbackRange.end)
+        skipTrackCheckBox.isChecked = playbackRange.skip
 
         startEndSeek.valueTo = playbackRange.duration.toFloat()
         if (playbackRange.start >= startEndSeek.valueFrom &&
@@ -152,7 +153,7 @@ class EditPlaybackRangeFragment : Fragment() {
         startEndSeek.addOnChangeListener(onSeekValueChanged)
 
         skipTrackCheckBox.setOnCheckedChangeListener { _, isChecked ->
-            playbackRange.skipped = isChecked
+            playbackRange.skip = isChecked
             viewModel.onPlaybackRangeChanged(playbackRange)
         }
 

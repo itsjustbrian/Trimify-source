@@ -27,7 +27,7 @@ class SelectTrackFragment : Fragment() {
         val navController = findNavController()
 
         viewManager = LinearLayoutManager(activity)
-        viewAdapter = PlaybackRangeListAdapter {
+        viewAdapter = PlaybackRangeListAdapter(requireContext()) {
             viewModel.onPlaybackRangeSelected(it)
             navController.navigate(R.id.action_selectTrackFragment_to_editPlaybackRangeFragment)
         }
@@ -58,6 +58,7 @@ class SelectTrackFragment : Fragment() {
 }
 
 class PlaybackRangeListAdapter internal constructor(
+        private val context: Context,
         private val listener: (PlaybackRange) -> Unit
 ) : RecyclerView.Adapter<PlaybackRangeListAdapter.PlaybackRangeViewHolder>() {
 
@@ -77,13 +78,15 @@ class PlaybackRangeListAdapter internal constructor(
 
     override fun onBindViewHolder(holder: PlaybackRangeViewHolder, position: Int) {
         val currentItem = playbackRanges[position]
-//        if (currentItem.skipped) {
-//            holder.primaryText.text = context.getString(R.string.skip)
-//        }
         holder.primaryText.text =  currentItem.name
         holder.secondaryText.text = currentItem.artist
-        holder.metadataPrimaryText.text = formatTimeRange(currentItem.start, currentItem.end)
-        holder.metadataSecondaryText.text = formatTime(currentItem.duration)
+        if (currentItem.skip) {
+            holder.metadataPrimaryText.text = context.getString(R.string.skipped)
+            holder.metadataSecondaryText.visibility = View.GONE
+        } else {
+            holder.metadataPrimaryText.text = formatTimeRange(currentItem.start, currentItem.end)
+            holder.metadataSecondaryText.text = formatTime(currentItem.duration)
+        }
         holder.itemView.setOnClickListener { listener(currentItem) }
     }
 

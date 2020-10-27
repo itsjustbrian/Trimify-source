@@ -143,6 +143,21 @@ class SpotifyControllerService : LifecycleService() {
 
         if (processingTrackChange || playbackRange == null) return
 
+        if (playbackRange.skip) {
+            Timber.d("Skipping track")
+            processingTrackChange = true
+            skipJob = lifecycleScope.launch(Dispatchers.Default) {
+                try {
+                    delay(1000)
+                    spotifyDataRepository.skipNext()
+                } catch (e: SpotifyDisconnectedException) {
+                    Timber.d("Track skip failed")
+                    processingTrackChange = false
+                }
+            }
+            return
+        }
+
         if (playbackRange.start > 0 && !skippedIntro) {
             skippedIntro = true
             Timber.d("Skipping intro")
@@ -155,6 +170,7 @@ class SpotifyControllerService : LifecycleService() {
                     skippedIntro = false
                 }
             }
+            return
         }
 
         if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {

@@ -27,7 +27,7 @@ class PlaybackRangeRepository @Inject constructor(
             if (playbackRange != null) {
                 start = playbackRange.start
                 end = playbackRange.end
-                skipped = playbackRange.skipped
+                skipped = playbackRange.skip
             }
 
             return PlaybackRange(track.uri,
