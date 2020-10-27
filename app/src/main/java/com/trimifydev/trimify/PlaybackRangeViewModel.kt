@@ -7,6 +7,7 @@ import androidx.lifecycle.*
 import com.spotify.protocol.types.ImageUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class PlaybackRangeViewModel @ViewModelInject constructor(
         @Assisted private val savedStateHandle: SavedStateHandle,
@@ -18,11 +19,22 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
     var playbackRangesListState: Parcelable? = null
     val allPlaybackRanges = playbackRangeRepository.allPlaybackRanges
 
-    private val savedPlaybackRange: MutableLiveData<PlaybackRange?> = savedStateHandle.getLiveData("playbackRange")
+    private val savedStatePlaybackRange: MutableLiveData<PlaybackRange?> = savedStateHandle.getLiveData("playbackRange")
+    private val repositoryPlaybackRange: LiveData<PlaybackRange?> = savedStatePlaybackRange.map { it?.trackUID }.switchMap {
+        it?.let { id -> playbackRangeRepository.get(id) } ?: MutableLiveData(null)
+    }
+
+    private val storedPlaybackRange = MediatorLiveData<PlaybackRange?>().apply {
+        addSource(repositoryPlaybackRange) {
+            val saved = savedStatePlaybackRange.value
+            value = it ?: saved?.copy(start = 0, end = saved.duration)
+        }
+        addSource(savedStatePlaybackRange) { value = it }
+    }
     private val isLive: MutableLiveData<Boolean> = savedStateHandle.getLiveData("isLive", true)
 
     val playbackRange : LiveData<PlaybackRange?> = Transformations.switchMap(isLive) {
-        if (it) playbackRangeRepository.realtimePlaybackRange else savedPlaybackRange
+        if (it) playbackRangeRepository.realtimePlaybackRange else storedPlaybackRange
     }
 
     val albumImage = Transformations.switchMap(playbackRange) {
@@ -32,14 +44,14 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
     val controllerEnabled = settingsRepository.controllerEnabled
     val welcomePageShown = settingsRepository.welcomePageShown
 
-    // Assures that realtime state is kept up to date when navigating between edit-page and list-page
+    // Assures that realtime state is kept up to date when navigating between pages
     private val dummyObserver = { _: PlaybackRange? -> Unit }
     init {
-        playbackRange.observeForever(dummyObserver)
+        playbackRangeRepository.realtimePlaybackRange.observeForever(dummyObserver)
     }
     override fun onCleared() {
         super.onCleared()
-        playbackRange.removeObserver(dummyObserver)
+        playbackRangeRepository.realtimePlaybackRange.removeObserver(dummyObserver)
     }
 
     fun onPlaybackRangeChanged(playbackRange: PlaybackRange) = viewModelScope.launch(Dispatchers.IO) {
@@ -70,13 +82,13 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
 
     fun setIsLive(isLive: Boolean) {
         this.isLive.value = isLive
-        if (isLive) savedPlaybackRange.value = null
-        else savedPlaybackRange.value = playbackRangeRepository.realtimePlaybackRange.value
+        if (isLive) savedStatePlaybackRange.value = null
+        else savedStatePlaybackRange.value = playbackRangeRepository.realtimePlaybackRange.value
     }
 
     fun onPlaybackRangeSelected(playbackRange: PlaybackRange) {
         isLive.value = false
-        savedPlaybackRange.value = playbackRange
+        savedStatePlaybackRange.value = playbackRange
     }
 
     init {

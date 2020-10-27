@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 import java.io.Serializable
 
 @Entity
-class PlaybackRange(@field:ColumnInfo(name = "track_uid")
+data class PlaybackRange(@field:ColumnInfo(name = "track_uid")
                     @field:PrimaryKey var trackUID: String,
                     @field:ColumnInfo(name = "start") var start: Long,
                     @field:ColumnInfo(name = "end") var end: Long,

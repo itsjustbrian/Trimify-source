@@ -63,6 +63,10 @@ class PlaybackRangeRepository @Inject constructor(
         }
     }
 
+    fun get(id: String) : LiveData<PlaybackRange?> {
+        return playbackRangeDao.get(id)
+    }
+
     fun upsert(playbackRange: PlaybackRange) {
         playbackRangeDao.upsert(playbackRange)
     }
