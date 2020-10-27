@@ -35,7 +35,7 @@ class SpotifyConnection @Inject constructor(
         return connectionStatus.value?.connection
     }
 
-    private fun register() {
+    fun register() {
         val lifecycleOwnerCode = lifecycleOwner.hashCode()
         if (!connectedLifecycleOwners.contains(lifecycleOwnerCode)) {
             connectedLifecycleOwners[lifecycleOwnerCode] = true
@@ -43,7 +43,7 @@ class SpotifyConnection @Inject constructor(
         }
     }
 
-    private fun deregister() {
+    fun deregister() {
         connectedLifecycleOwners.remove(lifecycleOwner.hashCode())
         if (connectedLifecycleOwners.isNullOrEmpty()) {
             disconnect()

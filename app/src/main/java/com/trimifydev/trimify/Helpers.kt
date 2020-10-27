@@ -38,6 +38,22 @@ fun <T> LiveData<T>.distinctUntilChanged(compare: (old: T, new: T) -> Boolean = 
     }
 }
 
+class TimedTask(private val delayMs: Long,
+                private val scope: CoroutineScope,
+                private val task: () -> Unit) {
+
+    private var job: Job? = null
+    val isCompleted: Boolean
+        get() = job?.isCompleted == true
+    fun start() {
+        job?.cancel()
+        job = scope.launch {
+            delay(delayMs)
+            task()
+        }
+    }
+}
+
 fun formatTimeRange(start: Long, end: Long) : String {
     return "${formatTime(start)} \u2014 ${formatTime(end)}"
 }

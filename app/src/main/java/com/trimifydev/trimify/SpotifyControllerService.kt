@@ -1,11 +1,14 @@
 package com.trimifydev.trimify
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -16,10 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
 import com.spotify.protocol.types.PlayerState
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -27,13 +27,30 @@ import javax.inject.Inject
 private const val CONTROLLER_NOTIFICATION_ID = 1
 private const val CONTROLLER_CHANNEL_ID = "ControllerNotification"
 private const val CONNECTION_ERRORS_CHANNEL_ID = "ConnectionErrors"
+private const val SPOTIFY_ACTIVE_INTENT = "com.spotify.music.active"
 
 @AndroidEntryPoint
 class SpotifyControllerService : LifecycleService() {
     @Inject lateinit var playbackRangeDao: PlaybackRangeDao
     @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
+    @Inject lateinit var spotifyConnection: SpotifyConnection
 
     private var wakeLock: PowerManager.WakeLock? = null
+
+    private val spotifyActiveReceiver: BroadcastReceiver = SpotifyActiveBroadcastReceiver()
+    private val spotifyActiveFilter = IntentFilter().apply { addAction(SPOTIFY_ACTIVE_INTENT) }
+    private val deregisterTask = TimedTask(1000 * 60 * 15, lifecycleScope) {
+        spotifyConnection.deregister()
+        updateNotification(createControllerNotification(getString(R.string.status_standby)))
+    }
+    inner class SpotifyActiveBroadcastReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (deregisterTask.isCompleted) {
+                spotifyConnection.register()
+            }
+            deregisterTask.start()
+        }
+    }
 
     private var isServiceStarted = false
 
@@ -53,7 +70,7 @@ class SpotifyControllerService : LifecycleService() {
 
         val connectionHasError = Transformations.map(spotifyDataRepository.getConnectionStatus()) { it.error != null }
         connectionHasError.observe(this) {
-            if (it) sendErrorNotification()
+            if (it) updateNotification(createErrorNotification())
             else updateNotification(createControllerNotification())
         }
     }
@@ -84,6 +101,7 @@ class SpotifyControllerService : LifecycleService() {
         return null
     }
 
+    @SuppressLint("WakelockTimeout")
     private fun startService() {
         if (isServiceStarted) return
         Timber.v("Starting controller service")
@@ -95,6 +113,9 @@ class SpotifyControllerService : LifecycleService() {
                 acquire()
             }
         }
+
+        registerReceiver(spotifyActiveReceiver, spotifyActiveFilter)
+        deregisterTask.start()
 
         pollSpotifyState()
     }
@@ -118,6 +139,7 @@ class SpotifyControllerService : LifecycleService() {
             wakeLock?.let {
                 if (it.isHeld) it.release()
             }
+            unregisterReceiver(spotifyActiveReceiver)
             stopForeground(true)
             stopSelf()
         } catch (e: Exception) {
@@ -191,11 +213,17 @@ class SpotifyControllerService : LifecycleService() {
         val builder = getNotificationBuilder(CONTROLLER_CHANNEL_ID)
 
         return builder
-                .setContentTitle(getString(R.string.controller_notification_title))
                 .setContentText(contentText)
-                .setSmallIcon(R.drawable.ic_service_notification)
-                .setOngoing(true)
                 .setPriority(Notification.PRIORITY_LOW) // for under android 26 compatibility
+                .build()
+    }
+
+    private fun createErrorNotification(): Notification {
+        val builder = getNotificationBuilder(CONNECTION_ERRORS_CHANNEL_ID)
+
+        return builder
+                .setContentText(getString(R.string.status_error))
+                .setPriority(Notification.PRIORITY_HIGH) // for under android 26 compatibility
                 .build()
     }
 
@@ -235,22 +263,11 @@ class SpotifyControllerService : LifecycleService() {
         ) else Notification.Builder(this)
 
         builder.setContentIntent(pendingIntent)
-
-        return builder
-    }
-
-    private fun sendErrorNotification() {
-        val builder = getNotificationBuilder(CONNECTION_ERRORS_CHANNEL_ID)
-
-        val notification = builder
                 .setContentTitle(getString(R.string.controller_notification_title))
-                .setContentText(getString(R.string.status_disconnected))
                 .setSmallIcon(R.drawable.ic_service_notification)
                 .setOngoing(true)
-                .setPriority(Notification.PRIORITY_HIGH) // for under android 26 compatibility
-                .build()
 
-        updateNotification(notification)
+        return builder
     }
 
     private fun updateNotification(notification: Notification) {
