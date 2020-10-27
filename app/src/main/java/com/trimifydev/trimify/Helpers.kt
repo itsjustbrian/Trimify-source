@@ -1,16 +1,13 @@
 package com.trimifydev.trimify
 
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
-import androidx.lifecycle.Observer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.floor
-import kotlin.math.roundToInt
 
 fun <T> debounce(delayMs: Long = 500L,
                  coroutineContext: CoroutineContext,
@@ -25,11 +22,19 @@ fun <T> debounce(delayMs: Long = 500L,
     }
 }
 
-fun <T> LiveData<T>.distinctUntilChanged(compare: T?.(T?) -> Boolean = { this == it }): LiveData<T> = MediatorLiveData<T>().also { mediator ->
-    mediator.addSource(this) { newValue ->
-        if(!newValue.compare(value)) {
-            mediator.postValue(newValue)
-        }
+fun <T> LiveData<T>.distinctUntilChanged(compare: (old: T, new: T) -> Boolean = { old, new -> old == new }): LiveData<T> = object : MediatorLiveData<T>() {
+    private val user = this@distinctUntilChanged
+    private val mediator = this
+    private var oldValue: T? = null
+    
+    init {
+        mediator.addSource(user) { newValue ->
+            val oldValue = this.oldValue
+            if(oldValue?.let { !compare(oldValue, newValue) } != false) {
+                mediator.postValue(newValue)
+            }
+            this.oldValue = newValue
+        }   
     }
 }
 

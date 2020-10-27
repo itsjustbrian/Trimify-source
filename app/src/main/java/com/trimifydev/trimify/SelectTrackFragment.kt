@@ -6,20 +6,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.activity.addCallback
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
 class SelectTrackFragment : Fragment() {
 
-    private val viewModel: PlaybackRangesViewModel by activityViewModels()
+    private val viewModel: PlaybackRangeViewModel by activityViewModels()
+    private lateinit var list: RecyclerView
     private lateinit var viewAdapter: PlaybackRangeListAdapter
     private lateinit var viewManager: RecyclerView.LayoutManager
 
@@ -30,15 +28,20 @@ class SelectTrackFragment : Fragment() {
 
         viewManager = LinearLayoutManager(activity)
         viewAdapter = PlaybackRangeListAdapter {
-            viewModel.onPlaybackRangeSelected(it.trackUID)
-            val bundle = bundleOf(PLAYBACK_RANGE_KEY to it)
-            navController.navigate(R.id.action_selectTrackFragment_to_editPlaybackRangeFragment, bundle)
+            viewModel.onPlaybackRangeSelected(it)
+            navController.navigate(R.id.action_selectTrackFragment_to_editPlaybackRangeFragment)
         }
+        viewAdapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 
-        view.findViewById<RecyclerView>(R.id.playback_range_list).run {
+        list = view.findViewById(R.id.playback_range_list)
+        list.run {
             setHasFixedSize(true)
             layoutManager = viewManager
             adapter = viewAdapter
+            if (viewModel.playbackRangesListState != null) {
+                layoutManager?.onRestoreInstanceState(viewModel.playbackRangesListState)
+                viewModel.playbackRangesListState = null
+            }
         }
 
         viewModel.allPlaybackRanges.observe(viewLifecycleOwner) {
@@ -48,8 +51,9 @@ class SelectTrackFragment : Fragment() {
         return view
     }
 
-    companion object {
-        const val PLAYBACK_RANGE_KEY = "test"
+    override fun onDestroyView() {
+        super.onDestroyView()
+        viewModel.playbackRangesListState = list.layoutManager?.onSaveInstanceState()
     }
 }
 
@@ -73,7 +77,10 @@ class PlaybackRangeListAdapter internal constructor(
 
     override fun onBindViewHolder(holder: PlaybackRangeViewHolder, position: Int) {
         val currentItem = playbackRanges[position]
-        holder.primaryText.text = currentItem.name
+//        if (currentItem.skipped) {
+//            holder.primaryText.text = context.getString(R.string.skip)
+//        }
+        holder.primaryText.text =  currentItem.name
         holder.secondaryText.text = currentItem.artist
         holder.metadataPrimaryText.text = formatTimeRange(currentItem.start, currentItem.end)
         holder.metadataSecondaryText.text = formatTime(currentItem.duration)

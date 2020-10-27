@@ -11,10 +11,11 @@ import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import com.spotify.android.appremote.api.error.*
 import com.spotify.protocol.error.SpotifyAppRemoteException
+import timber.log.Timber
 
 class ConnectionErrorFragment : Fragment() {
 
-    private val viewModel: PlaybackRangesViewModel by activityViewModels()
+    private val viewModel: PlaybackRangeViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_connection_error, container, false)
@@ -27,7 +28,7 @@ class ConnectionErrorFragment : Fragment() {
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {
-            if (it.connection == null) findNavController().navigate(R.id.action_connectionErrorFragment_to_editPlaybackRangeFragment)
+            if (it.connection != null) findNavController().navigate(R.id.action_connectionErrorFragment_to_editPlaybackRangeFragment)
             else if (it.error != null) errorMessage.text = getErrorMessage(it.error)
         }
 

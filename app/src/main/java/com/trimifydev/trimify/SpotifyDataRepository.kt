@@ -15,11 +15,12 @@ import com.spotify.protocol.types.VolumeState
 import kotlinx.coroutines.*
 import timber.log.Timber
 import java.util.*
+import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
 class SpotifyDataRepository @Inject constructor(
-        private val spotifyConnection: SpotifyConnection,
+        private val spotifyConnection: SpotifyConnection
 ) {
 
     suspend fun pause() {
@@ -38,8 +39,12 @@ class SpotifyDataRepository @Inject constructor(
         return runPlayerCommand( 4000) { it.playerApi.seekTo(position) }
     }
 
+    private var cachedImage: Pair<ImageUri, Bitmap>? = null
     fun getImage(uri: ImageUri) : LiveData<Bitmap?> {
-        return object: MutableLiveData<Bitmap?>() {
+        val cached = cachedImage
+        if (cached?.first == uri) return MutableLiveData(cached.second)
+
+        return object: MutableLiveData<Bitmap?>(null) {
             private val mutableLiveData = this
             private var job: Job? = null
             private var succeeded = false
@@ -49,7 +54,10 @@ class SpotifyDataRepository @Inject constructor(
                     job = CoroutineScope(Dispatchers.Default).launch {
                         val image = runDataCommand(connectionStatus.connection, 2000) { it.imagesApi.getImage(uri) }
                         mutableLiveData.postValue(image)
-                        if (image != null) succeeded = true
+                        if (image != null) {
+                            succeeded = true
+                            cachedImage = Pair(uri, image)
+                        }
                     }
                 }
             }

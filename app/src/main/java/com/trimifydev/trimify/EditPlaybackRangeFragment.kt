@@ -1,34 +1,23 @@
 package com.trimifydev.trimify
 
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.*
-import android.widget.Button
-import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.core.graphics.drawable.toBitmap
+import android.widget.*
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.navigation.NavOptions
-import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.Dispatchers
-import timber.log.Timber
-import kotlin.math.roundToLong
-import com.trimifydev.trimify.SelectTrackFragment.Companion.PLAYBACK_RANGE_KEY
-import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.roundToInt
 
 class EditPlaybackRangeFragment : Fragment() {
 
-    private val viewModel: PlaybackRangesViewModel by activityViewModels()
+    private val viewModel: PlaybackRangeViewModel by activityViewModels()
     private var onSeekValueChanged: RangeSlider.OnChangeListener? = null
+
+    private var renderedPlaybackRangeId: String? = null
 
     private lateinit var albumCoverView: ImageView
     private lateinit var trackName: TextView
@@ -42,13 +31,10 @@ class EditPlaybackRangeFragment : Fragment() {
     private lateinit var decrementStartTimeButton: ImageButton
     private lateinit var incrementEndTimeButton: ImageButton
     private lateinit var decrementEndTimeButton: ImageButton
+    private lateinit var skipTrackCheckBox: CheckBox
 
-    @SuppressLint("UseCompatLoadingForDrawables")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_edit_playback_range, container, false)
-
-        val playbackRange = arguments?.getSerializable(PLAYBACK_RANGE_KEY) as PlaybackRange?
-
         val navController = findNavController()
 
         albumCoverView = view.findViewById<View>(R.id.imageView) as ImageView
@@ -63,6 +49,15 @@ class EditPlaybackRangeFragment : Fragment() {
         decrementStartTimeButton = view.findViewById<View>(R.id.decrementStartTimeButton) as ImageButton
         incrementEndTimeButton = view.findViewById<View>(R.id.incrementEndTimeButton) as ImageButton
         decrementEndTimeButton = view.findViewById<View>(R.id.decrementEndTimeButton) as ImageButton
+        skipTrackCheckBox = view.findViewById<View>(R.id.skipTrackCheckbox) as CheckBox
+
+        viewModel.playbackRange.observe(viewLifecycleOwner) {
+            it?.let { renderPlaybackRange(it) }
+        }
+
+        viewModel.albumImage.observe(viewLifecycleOwner) {
+            it?.let { albumCoverView.setImageBitmap(it) }
+        }
 
         (view.findViewById<View>(R.id.error_button) as Button).setOnClickListener {
             couldNotFindSpotifyApp()
@@ -78,32 +73,20 @@ class EditPlaybackRangeFragment : Fragment() {
 
         trackName.isSelected = true
 
-        viewModel.getIsLive().observe(viewLifecycleOwner) {
-            liveUpdatesSwitch.isChecked = it
-        }
-
         viewModel.controllerEnabled.observe(viewLifecycleOwner) { enabled ->
             controllerServiceSwitch.isChecked = enabled
         }
 
-        if (playbackRange != null) {
-            startEndSeek.valueTo = playbackRange.duration.toFloat()
-            startEndSeek.setValues(playbackRange.start.toFloat(), playbackRange.end.toFloat())
-            trackName.text = playbackRange.name
-            trackArtist.text = playbackRange.artist
-            albumCoverView.setImageDrawable(resources.getDrawable(R.drawable.album_placeholder, context?.theme))
-
-        } else {
-            viewModel.playbackRange.observe(viewLifecycleOwner) {
-                renderPlaybackRange(it)
-            }
-
-            viewModel.albumImage.observe(viewLifecycleOwner) {
-                albumCoverView.setImageBitmap(it)
-            }
+        viewModel.getIsLive().observe(viewLifecycleOwner) { isLive ->
+            liveUpdatesSwitch.isChecked = isLive
         }
 
         return view
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        this.renderedPlaybackRangeId = null
     }
 
     override fun onResume() {
@@ -119,8 +102,11 @@ class EditPlaybackRangeFragment : Fragment() {
     }
 
     private fun renderPlaybackRange(playbackRange: PlaybackRange) {
+        if (renderedPlaybackRangeId == playbackRange.trackUID) return
+        renderedPlaybackRangeId = playbackRange.trackUID
 
         onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
+        skipTrackCheckBox.setOnCheckedChangeListener(null)
         incrementStartTimeButton.setOnClickListener(null)
         decrementStartTimeButton.setOnClickListener(null)
         incrementEndTimeButton.setOnClickListener(null)
@@ -148,11 +134,11 @@ class EditPlaybackRangeFragment : Fragment() {
             if (end >= durationToNearestSecond) end = playbackRange.duration
 
             if (start == 0L && end == playbackRange.duration) {
-                viewModel.delete(playbackRange)
+                viewModel.removePlaybackRange(playbackRange)
             } else {
                 playbackRange.start = start
                 playbackRange.end = end
-                viewModel.insert(playbackRange)
+                viewModel.onPlaybackRangeChanged(playbackRange)
             }
         }
 
@@ -164,6 +150,11 @@ class EditPlaybackRangeFragment : Fragment() {
         }
 
         startEndSeek.addOnChangeListener(onSeekValueChanged)
+
+        skipTrackCheckBox.setOnCheckedChangeListener { _, isChecked ->
+            playbackRange.skipped = isChecked
+            viewModel.onPlaybackRangeChanged(playbackRange)
+        }
 
         incrementStartTimeButton.setOnClickListener {
             var newStart = startEndSeek.values[0] + 1000

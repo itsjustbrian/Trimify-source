@@ -5,19 +5,16 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-// Annotates class to be a Room Database with a table (entity) of the Word class
-@Database(entities = [PlaybackRange::class], version = 1, exportSchema = false)
-abstract class AppDatabase : RoomDatabase() {
+@Database(entities = [PlaybackRange::class], version = 2, exportSchema = false)
+abstract class TrimifyDatabase : RoomDatabase() {
 
     abstract fun playbackRangeDao(): PlaybackRangeDao
 
     companion object {
-        // Singleton prevents multiple instances of database opening at the
-        // same time.
         @Volatile
-        private var INSTANCE: AppDatabase? = null
+        private var INSTANCE: TrimifyDatabase? = null
 
-        fun getDatabase(context: Context): AppDatabase {
+        fun getDatabase(context: Context): TrimifyDatabase {
             val tempInstance = INSTANCE
             if (tempInstance != null) {
                 return tempInstance
@@ -25,7 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
             synchronized(this) {
                 val instance = Room.databaseBuilder(
                         context.applicationContext,
-                        AppDatabase::class.java,
+                        TrimifyDatabase::class.java,
                         "app_database"
                 ).build()
                 INSTANCE = instance

@@ -25,9 +25,6 @@
             app:destination="@id/welcomeFragment"
             app:popUpTo="@id/welcomeFragment"
             app:popUpToInclusive="true" />
-        <argument
-            android:name="test"
-            app:argType="com.trimifydev.trimify.PlaybackRange" />
     </fragment>
     <fragment
         android:id="@+id/connectionErrorFragment"

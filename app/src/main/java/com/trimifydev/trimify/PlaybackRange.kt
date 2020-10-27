@@ -10,6 +10,7 @@ class PlaybackRange(@field:ColumnInfo(name = "track_uid")
                     @field:PrimaryKey var trackUID: String,
                     @field:ColumnInfo(name = "start") var start: Long,
                     @field:ColumnInfo(name = "end") var end: Long,
+                    @field:ColumnInfo(name = "skipped") var skipped: Boolean,
                     @field:ColumnInfo(name = "name") var name: String,
                     @field:ColumnInfo(name = "artist") var artist: String,
                     @field:ColumnInfo(name = "duration") var duration: Long,

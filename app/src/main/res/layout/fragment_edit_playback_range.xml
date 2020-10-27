@@ -50,6 +50,14 @@
         app:layout_constraintTop_toBottomOf="@+id/name"
         tools:text="Track artist" />
 
+    <CheckBox
+        android:id="@+id/skipTrackCheckbox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/skip"
+        app:layout_constraintBaseline_toBaselineOf="@id/artist"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <com.google.android.material.slider.RangeSlider
         android:id="@+id/startEndSeek"
         android:layout_width="0dp"

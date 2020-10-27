@@ -15,11 +15,19 @@ interface PlaybackRangeDao {
     @Query("SELECT * FROM playbackrange")
     fun getAll(): LiveData<List<PlaybackRange>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(playbackRange: PlaybackRange)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insert(playbackRange: PlaybackRange): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(vararg playbackRanges: PlaybackRange)
+    @Update(onConflict = OnConflictStrategy.REPLACE)
+    fun update(playbackRange: PlaybackRange)
+
+    @Transaction
+    fun upsert(playbackRange: PlaybackRange) {
+        val id = insert(playbackRange)
+        if (id == -1L) {
+            update(playbackRange)
+        }
+    }
 
     @Delete
     suspend fun delete(playbackRange: PlaybackRange?)

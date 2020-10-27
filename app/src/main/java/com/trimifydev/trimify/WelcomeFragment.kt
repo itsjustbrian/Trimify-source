@@ -10,7 +10,7 @@ import androidx.navigation.fragment.findNavController
 
 class WelcomeFragment : Fragment() {
 
-    private val viewModel: PlaybackRangesViewModel by activityViewModels()
+    private val viewModel: PlaybackRangeViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_welcome, container, false)
@@ -21,7 +21,7 @@ class WelcomeFragment : Fragment() {
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {
-            if (it.connection != null) {
+            if (it.error != null) {
                 viewModel.onWelcomePageFinished()
                 findNavController().navigate(R.id.action_welcomeFragment_to_editPlaybackRangeFragment)
             }

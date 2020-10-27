@@ -13,6 +13,6 @@ object DatabaseModule {
 
     @Provides
     fun providePlaybackRangeDao(@ApplicationContext appContext: Context) : PlaybackRangeDao {
-        return AppDatabase.getDatabase(appContext).playbackRangeDao()
+        return TrimifyDatabase.getDatabase(appContext).playbackRangeDao()
     }
 }
