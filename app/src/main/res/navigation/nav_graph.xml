@@ -1,22 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/nav_graph"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    android:label="@string/trimmed_tracks"
     app:startDestination="@id/editPlaybackRangeFragment">
 
-    <fragment
-        android:id="@+id/welcomeFragment"
-        android:name="com.trimifydev.trimify.WelcomeFragment"
-        android:label="@string/app_name" >
-        <action
-            android:id="@+id/action_welcomeFragment_to_editPlaybackRangeFragment"
-            app:destination="@id/editPlaybackRangeFragment"
-            app:popUpTo="@id/editPlaybackRangeFragment"
-            app:popUpToInclusive="true" />
-    </fragment>
+    <action
+        android:id="@+id/action_global_connectionErrorFragment"
+        app:destination="@id/connectionErrorFragment"
+        app:popUpTo="@id/nav_graph"
+        app:popUpToInclusive="true" />
     <fragment
         android:id="@+id/editPlaybackRangeFragment"
-        android:name="com.trimifydev.trimify.EditPlaybackRangeFragment"
-        android:label="@string/app_name" >
+        android:name="app.web.trimifymusic.EditPlaybackRangeFragment"
+        android:label="@string/app_name">
         <action
             android:id="@+id/action_editPlaybackRangeFragment_to_selectTrackFragment"
             app:destination="@id/selectTrackFragment" />
@@ -28,8 +25,8 @@
     </fragment>
     <fragment
         android:id="@+id/connectionErrorFragment"
-        android:name="com.trimifydev.trimify.ConnectionErrorFragment"
-        android:label="@string/app_name" >
+        android:name="app.web.trimifymusic.ConnectionErrorFragment"
+        android:label="@string/app_name">
         <action
             android:id="@+id/action_connectionErrorFragment_to_editPlaybackRangeFragment"
             app:destination="@id/editPlaybackRangeFragment"
@@ -38,15 +35,20 @@
     </fragment>
     <fragment
         android:id="@+id/selectTrackFragment"
-        android:name="com.trimifydev.trimify.SelectTrackFragment"
-        android:label="My Trimmed Tracks" >
+        android:name="app.web.trimifymusic.SelectTrackFragment"
+        android:label="@string/trimmed_tracks" />
+    <fragment
+        android:id="@+id/welcomeFragment"
+        android:name="app.web.trimifymusic.WelcomeFragment"
+        android:label="@string/app_name">
         <action
-            android:id="@+id/action_selectTrackFragment_to_editPlaybackRangeFragment"
+            android:id="@+id/action_welcomeFragment_to_editPlaybackRangeFragment"
             app:destination="@id/editPlaybackRangeFragment"
             app:popUpTo="@id/editPlaybackRangeFragment"
             app:popUpToInclusive="true" />
     </fragment>
-    <action android:id="@+id/action_global_connectionErrorFragment" app:destination="@id/connectionErrorFragment"
-        app:popUpTo="@id/nav_graph"
-        app:popUpToInclusive="true" />
+    <fragment
+        android:id="@+id/upgradeFragment"
+        android:name="app.web.trimifymusic.UpgradeFragment"
+        android:label="@string/upgrade" />
 </navigation>

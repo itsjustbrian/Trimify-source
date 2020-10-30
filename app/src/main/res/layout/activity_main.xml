@@ -19,7 +19,21 @@
             android:id="@+id/topAppBar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="@string/app_name" />
+            app:title="@string/app_name">
+
+            <Button
+                android:id="@+id/upgrade_button"
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_gravity="start"
+                android:layout_marginStart="@dimen/standard_spacing"
+                android:text="@string/upgrade"
+                android:textAllCaps="true"
+                android:textColor="?colorAccent"
+                android:backgroundTint="?colorPrimaryVariant">
+            </Button>
+
+        </com.google.android.material.appbar.MaterialToolbar>
 
     </com.google.android.material.appbar.AppBarLayout>
 

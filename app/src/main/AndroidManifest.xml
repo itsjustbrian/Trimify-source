@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.trimifydev.trimify">
+    package="app.web.trimifymusic">
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="com.android.vending.BILLING" />
 
     <application
-        android:name="com.trimifydev.trimify.TrimifyApp"
+        android:name="app.web.trimifymusic.TrimifyApp"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApp"
         android:allowBackup="true">
-        <activity android:name="com.trimifydev.trimify.MainActivity" >
+        <activity android:name="app.web.trimifymusic.MainActivity" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -23,14 +23,14 @@
             </intent-filter>
         </activity>
 
-        <receiver android:name="com.trimifydev.trimify.AutostartControllerService">
+        <receiver android:name="app.web.trimifymusic.AutostartControllerService">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
         <service
-            android:name="com.trimifydev.trimify.SpotifyControllerService"
+            android:name="app.web.trimifymusic.SpotifyControllerService"
             android:enabled="true"
             android:exported="false" />
     </application>

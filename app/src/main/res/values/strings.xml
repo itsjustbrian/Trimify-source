@@ -3,8 +3,10 @@
     <string name="album_cover">Album cover</string>
     <string name="live">Live</string>
     <string name="controller">Controller</string>
-    <string name="trimmed_tracks">My Trimmed Tracks</string>
-    <string name="content_description_trimmed_tracks">List of my trimmed tracks</string>
+    <string name="trimmed_tracks">Trimmed Tracks</string>
+    <string name="tracks_list_menu_item_description">Navigate to trimmed tracks list</string>
+    <string name="upgrade">Upgrade</string>
+    <string name="upgrade_menu_item_description">Navigate to premium upgrade page</string>
     <string name="controller_channel_name">Controller status</string>
     <string name="connection_errors_channel_name">Connection errors</string>
     <string name="controller_notification_title">Trimify controller</string>
