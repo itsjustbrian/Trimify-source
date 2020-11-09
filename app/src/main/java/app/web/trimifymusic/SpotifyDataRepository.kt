@@ -13,9 +13,7 @@ import kotlinx.coroutines.*
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
-class SpotifyDataRepository @Inject constructor(
-        private val spotifyConnection: SpotifyConnection
-) {
+class SpotifyDataRepository @Inject constructor() {
 
     suspend fun pause() {
         return runPlayerCommand(4000) { it.playerApi.pause() }
@@ -58,27 +56,27 @@ class SpotifyDataRepository @Inject constructor(
 
             override fun onActive() {
                 super.onActive()
-                spotifyConnection.getStatus().observeForever(observer)
+                SpotifyConnection.getStatus().observeForever(observer)
             }
 
             override fun onInactive() {
                 super.onInactive()
-                spotifyConnection.getStatus().removeObserver(observer)
+                SpotifyConnection.getStatus().removeObserver(observer)
             }
         }
     }
 
     suspend fun getPlayerState() : PlayerState? {
-        return runDataCommand(spotifyConnection.getConnection(),1000) { it.playerApi.playerState }
+        return runDataCommand(SpotifyConnection.getConnection(),1000) { it.playerApi.playerState }
     }
 
     fun getConnectionStatus() : LiveData<ConnectionStatus> {
-        return spotifyConnection.getStatus()
+        return SpotifyConnection.getStatus()
     }
 
     private suspend fun runPlayerCommand(timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<Empty>) {
         return withTimeout(timeoutMillis) {
-            runSpotifyCommand(spotifyConnection.getConnection(), f)
+            runSpotifyCommand(SpotifyConnection.getConnection(), f)
         }
     }
 

@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import app.web.trimifymusic.billingrepo.localdb.LocalBillingDb
 
 @Database(entities = [PlaybackRange::class], version = 1, exportSchema = true)
 abstract class TrimifyDatabase : RoomDatabase() {
@@ -15,20 +16,17 @@ abstract class TrimifyDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: TrimifyDatabase? = null
+        private const val DATABASE_NAME = "trimify_database"
 
-        fun getDatabase(context: Context): TrimifyDatabase {
-            synchronized(this) {
-                var instance = INSTANCE
-                if (instance == null) {
-                    instance = Room.databaseBuilder(
-                            context.applicationContext,
-                            TrimifyDatabase::class.java,
-                            "trimify_database"
-                    ).build()
-                    INSTANCE = instance
+        fun getDatabase(context: Context): TrimifyDatabase =
+                INSTANCE ?: synchronized(this) {
+                    INSTANCE ?: buildDatabase(context.applicationContext).also {
+                        INSTANCE = it
+                    }
                 }
-                return instance
-            }
+
+        private fun buildDatabase(appContext: Context): TrimifyDatabase {
+            return Room.databaseBuilder(appContext, TrimifyDatabase::class.java, DATABASE_NAME).build()
         }
     }
 }

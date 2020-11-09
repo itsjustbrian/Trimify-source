@@ -70,7 +70,7 @@ class PlaybackRangeListAdapter internal constructor(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaybackRangeViewHolder {
-        val itemView = LayoutInflater.from(parent.context).inflate(R.layout.recyclerview_item, parent, false)
+        val itemView = LayoutInflater.from(parent.context).inflate(R.layout.playback_range_item, parent, false)
         return PlaybackRangeViewHolder(itemView)
     }
 

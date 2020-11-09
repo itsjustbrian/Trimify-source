@@ -23,7 +23,7 @@ class ConnectionErrorFragment : Fragment() {
         val reconnectButton: Button = view.findViewById(R.id.reconnect_button)
 
         reconnectButton.setOnClickListener {
-            viewModel.connectToSpotify()
+            viewModel.forceConnect()
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {

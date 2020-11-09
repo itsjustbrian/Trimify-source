@@ -33,6 +33,7 @@ private const val CONNECTION_ERRORS_CHANNEL_ID = "ConnectionErrors"
 class SpotifyControllerService : LifecycleService() {
     @Inject lateinit var playbackRangeDao: PlaybackRangeDao
     @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
+    @Inject lateinit var spotifyConnection: SpotifyConnection
 
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -48,13 +49,15 @@ class SpotifyControllerService : LifecycleService() {
     override fun onCreate() {
         super.onCreate()
 
+        spotifyConnection.register(this)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createControllerNotificationChannels()
 
         startForeground(CONTROLLER_NOTIFICATION_ID, createControllerNotification())
 
         val connectionHasError = Transformations.map(spotifyDataRepository.getConnectionStatus()) { it.error != null }
         connectionHasError.observe(this) {
-            if (it) sendErrorNotification()
+            if (it) updateNotification(createErrorNotification())
             else updateNotification(createControllerNotification())
         }
     }
@@ -191,11 +194,17 @@ class SpotifyControllerService : LifecycleService() {
         val builder = getNotificationBuilder(CONTROLLER_CHANNEL_ID)
 
         return builder
-                .setContentTitle(getString(R.string.controller_notification_title))
                 .setContentText(contentText)
-                .setSmallIcon(R.drawable.ic_service_notification)
-                .setOngoing(true)
                 .setPriority(Notification.PRIORITY_LOW) // for under android 26 compatibility
+                .build()
+    }
+
+    private fun createErrorNotification(): Notification {
+        val builder = getNotificationBuilder(CONNECTION_ERRORS_CHANNEL_ID)
+
+        return builder
+                .setContentText(getString(R.string.status_error))
+                .setPriority(Notification.PRIORITY_HIGH) // for under android 26 compatibility
                 .build()
     }
 
@@ -235,22 +244,11 @@ class SpotifyControllerService : LifecycleService() {
         ) else Notification.Builder(this)
 
         builder.setContentIntent(pendingIntent)
-
-        return builder
-    }
-
-    private fun sendErrorNotification() {
-        val builder = getNotificationBuilder(CONNECTION_ERRORS_CHANNEL_ID)
-
-        val notification = builder
                 .setContentTitle(getString(R.string.controller_notification_title))
-                .setContentText(getString(R.string.status_disconnected))
                 .setSmallIcon(R.drawable.ic_service_notification)
                 .setOngoing(true)
-                .setPriority(Notification.PRIORITY_HIGH) // for under android 26 compatibility
-                .build()
 
-        updateNotification(notification)
+        return builder
     }
 
     private fun updateNotification(notification: Notification) {

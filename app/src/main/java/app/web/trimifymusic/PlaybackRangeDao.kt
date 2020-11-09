@@ -1,34 +1,21 @@
 package app.web.trimifymusic
 
 import androidx.lifecycle.LiveData
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Query
 
 @Dao
-interface PlaybackRangeDao {
+abstract class PlaybackRangeDao : BaseDao<PlaybackRange> {
 
-    @Query("SELECT * FROM playbackrange WHERE track_uid = :trackUID LIMIT 1")
-    fun get(trackUID: String): LiveData<PlaybackRange?>
+    @Query("SELECT * FROM playbackrange WHERE track_id = :trackId LIMIT 1")
+    abstract fun get(trackId: String): LiveData<PlaybackRange?>
 
-    @Query("SELECT * FROM playbackrange WHERE track_uid = :trackUID LIMIT 1")
-    suspend fun getOnce(trackUID: String): PlaybackRange?
+    @Query("SELECT * FROM playbackrange WHERE track_id = :trackId LIMIT 1")
+    abstract suspend fun getOnce(trackId: String): PlaybackRange?
 
     @Query("SELECT * FROM playbackrange")
-    fun getAll(): LiveData<List<PlaybackRange>>
+    abstract fun getAll(): LiveData<List<PlaybackRange>>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(playbackRange: PlaybackRange): Long
-
-    @Update(onConflict = OnConflictStrategy.REPLACE)
-    fun update(playbackRange: PlaybackRange)
-
-    @Transaction
-    fun upsert(playbackRange: PlaybackRange) {
-        val id = insert(playbackRange)
-        if (id == -1L) {
-            update(playbackRange)
-        }
-    }
-
-    @Delete
-    suspend fun delete(playbackRange: PlaybackRange?)
+    @Query("SELECT COUNT(track_id) FROM playbackrange")
+    abstract suspend fun count(): Int
 }

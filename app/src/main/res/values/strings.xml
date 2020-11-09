@@ -12,6 +12,7 @@
     <string name="controller_notification_title">Trimify controller</string>
     <string name="status_connected">Connected</string>
     <string name="status_disconnected">Disconnected</string>
+    <string name="status_error">Connection error: Tap for more info</string>
     <string name="reconnect">Reconnect</string>
     <string name="could_not_spotify_app_error_message">Trimify needs Spotify to be installed on this device to connect. Install Spotify and then try reconnecting</string>
     <string name="spotify_logged_out_error_message">Spotify is not logged in on this device. Go to the Spotify app and log in and then try reconnecting</string>
@@ -24,4 +25,5 @@
     <string name="end_time">End time</string>
     <string name="skip">Skip</string>
     <string name="skipped">Skipped</string>
+    <string name="buy_now">Buy now</string>
 </resources>

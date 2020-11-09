@@ -6,11 +6,9 @@ import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 
-class SpotifyPlayerStateSubscription @Inject constructor (
-        private val spotifyConnection: SpotifyConnection,
-) {
+class SpotifyPlayerStateSubscription @Inject constructor() {
 
-    private val playerStateStream = object: MutableLiveData<PlayerState?>() {
+    val playerStateStream: LiveData<PlayerState?> = object: MutableLiveData<PlayerState?>() {
         val mutableLiveData = this
         var playerStateSubscription: Subscription<PlayerState?>? = null
 
@@ -24,15 +22,13 @@ class SpotifyPlayerStateSubscription @Inject constructor (
 
         override fun onActive() {
             super.onActive()
-            spotifyConnection.getStatus().observeForever(observer)
+            SpotifyConnection.getStatus().observeForever(observer)
         }
 
         override fun onInactive() {
             super.onInactive()
             playerStateSubscription?.cancel()
-            spotifyConnection.getStatus().removeObserver(observer)
+            SpotifyConnection.getStatus().removeObserver(observer)
         }
     }
-
-    fun getPlayerState() : LiveData<PlayerState?> = playerStateStream
 }

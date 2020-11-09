@@ -14,7 +14,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApp"
-        android:allowBackup="true">
+        android:allowBackup="${backupEnabled}">
         <activity android:name="app.web.trimifymusic.MainActivity" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

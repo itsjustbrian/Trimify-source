@@ -58,13 +58,6 @@ class EditPlaybackRangeFragment : Fragment() {
             it?.let { albumCoverView.setImageBitmap(it) }
         }
 
-        viewModel.welcomePageShown.observe(viewLifecycleOwner) {
-            if (!it) {
-                viewModel.onAppFirstOpened()
-                navController.navigate(R.id.action_editPlaybackRangeFragment_to_welcomeFragment)
-            }
-        }
-
         startEndSeek.setLabelFormatter { value: Float ->
             formatTime(value)
         }
@@ -78,6 +71,10 @@ class EditPlaybackRangeFragment : Fragment() {
         viewModel.getIsLive().observe(viewLifecycleOwner) { isLive ->
             liveUpdatesSwitch.isChecked = isLive
         }
+
+        // Sync call
+        if (viewModel.checkWelcomePageShown()) viewModel.startConnection()
+        else navController.navigate(R.id.action_editPlaybackRangeFragment_to_welcomeFragment)
 
         return view
     }
@@ -100,8 +97,8 @@ class EditPlaybackRangeFragment : Fragment() {
     }
 
     private fun renderPlaybackRange(playbackRange: PlaybackRange) {
-        if (renderedPlaybackRangeId == playbackRange.trackUID) return
-        renderedPlaybackRangeId = playbackRange.trackUID
+        if (renderedPlaybackRangeId == playbackRange.trackId) return
+        renderedPlaybackRangeId = playbackRange.trackId
 
         onSeekValueChanged?.let { startEndSeek.removeOnChangeListener(it) }
         skipTrackCheckBox.setOnCheckedChangeListener(null)
@@ -132,13 +129,10 @@ class EditPlaybackRangeFragment : Fragment() {
             var end = floor(slider.values[1] / 1000F).toLong() * 1000
             if (end >= durationToNearestSecond) end = playbackRange.duration
 
-            if (start == 0L && end == playbackRange.duration) {
-                viewModel.removePlaybackRange(playbackRange)
-            } else {
-                playbackRange.start = start
-                playbackRange.end = end
-                viewModel.onPlaybackRangeChanged(playbackRange)
-            }
+            playbackRange.start = start
+            playbackRange.end = end
+
+            viewModel.onPlaybackRangeChanged(playbackRange)
         }
 
         // start listening for input

@@ -19,7 +19,7 @@ class WelcomeFragment : Fragment() {
 
         val connectButton = view.findViewById<View>(R.id.connect_button)
         connectButton.setOnClickListener {
-            viewModel.connectToSpotify()
+            viewModel.forceConnect()
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {

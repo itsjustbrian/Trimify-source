@@ -18,7 +18,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    private val viewModel: PlaybackRangeViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels()
 
     private val navController: NavController
         get() = findNavController(R.id.nav_host_fragment)
@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
         val toolbar = findViewById<Toolbar>(R.id.topAppBar)
-        val upgradeButton = findViewById<View>(R.id.upgrade_button)
+        val upgradeButton = findViewById<View>(R.id.purchase_button)
 
         upgradeButton.setOnClickListener {
             navController.navigate(R.id.upgradeFragment)
@@ -51,8 +51,14 @@ class MainActivity : AppCompatActivity() {
             if (it.error != null) navController.navigate(R.id.action_global_connectionErrorFragment)
         }
 
+        viewModel.premiumStatus.observe(this) {
+            upgradeButton.visibility = if (it) View.GONE else View.VISIBLE
+        }
+
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            upgradeButton.visibility = if(destination.id == R.id.upgradeFragment) View.GONE else View.VISIBLE
+            if (viewModel.premiumStatus.value == false) {
+                upgradeButton.visibility = if(destination.id == R.id.upgradeFragment) View.GONE else View.VISIBLE
+            }
         }
     }
 

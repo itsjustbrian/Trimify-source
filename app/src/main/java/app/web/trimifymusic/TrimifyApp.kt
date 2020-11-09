@@ -22,18 +22,14 @@ class TrimifyApp : Application() {
     override fun onCreate() {
         context = this
         super.onCreate()
-        if (BuildConfig.DEBUG) {
-            Timber.plant(DebugTree())
-        } else {
-            Timber.plant(CrashReportingTree())
-        }
+        if (BuildConfig.DEBUG) Timber.plant(DebugTree())
+        else Timber.plant(CrashReportingTree())
     }
 
     private class CrashReportingTree : Timber.Tree() {
         override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-            if (priority == Log.VERBOSE || priority == Log.DEBUG) {
-                return
-            }
+            if (priority == Log.VERBOSE || priority == Log.DEBUG) return
+
             val priorityName = when (priority) {
                 Log.INFO -> "INFO"
                 Log.WARN -> "WARN"
@@ -42,9 +38,7 @@ class TrimifyApp : Application() {
             }
             FirebaseCrashlytics.getInstance().setCustomKey("priority", priorityName)
             if (tag != null) FirebaseCrashlytics.getInstance().setCustomKey("tag", tag)
-            if (t != null) {
-                FirebaseCrashlytics.getInstance().recordException(t)
-            }
+            if (t != null) FirebaseCrashlytics.getInstance().recordException(t)
         }
     }
 }

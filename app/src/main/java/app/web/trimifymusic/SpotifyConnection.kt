@@ -17,54 +17,27 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
+class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
 
-class SpotifyConnection @Inject constructor(
-        private val lifecycleOwner: LifecycleOwner
-) : DefaultLifecycleObserver {
-
-    init {
+    fun register(lifecycleOwner: LifecycleOwner) {
         lifecycleOwner.lifecycle.addObserver(this)
     }
 
-    var autoRegister: Boolean = true
-        set(value) {
-            if (value) register()
-            field = value
-        }
-
-    fun getStatus() : LiveData<ConnectionStatus> {
-        return connectionStatus
-    }
-
-    fun getConnection() : SpotifyAppRemote? {
-        return connectionStatus.value?.connection
-    }
-
-    private fun register() {
-        if (!autoRegister) return
-        val lifecycleOwnerCode = lifecycleOwner.hashCode()
-        if (!connectedLifecycleOwners.contains(lifecycleOwnerCode)) {
-            connectedLifecycleOwners[lifecycleOwnerCode] = true
-            connect()
-        }
-    }
-
-    private fun deregister() {
-        connectedLifecycleOwners.remove(lifecycleOwner.hashCode())
-        if (connectedLifecycleOwners.isNullOrEmpty()) {
-            disconnect()
-        }
+    fun deregister(lifecycleOwner: LifecycleOwner) {
+        lifecycleOwner.lifecycle.removeObserver(this)
     }
 
     override fun onStart(owner: LifecycleOwner) {
         super.onStart(owner)
-        register()
+        connectLifecycleOwner(owner)
     }
 
     override fun onStop(owner: LifecycleOwner) {
         super.onStop(owner)
-        deregister()
+        disconnectLifecycleOwner(owner)
     }
 
     companion object {
@@ -75,17 +48,38 @@ class SpotifyConnection @Inject constructor(
         private val connectedLifecycleOwners: HashMap<Int, Boolean> = HashMap()
         private val mutex: Mutex = Mutex()
 
-        fun connect(forceReconnect: Boolean = false) {
-            CoroutineScope(Dispatchers.Main).launch {
-                mutex.withLock {
-                    if (connectionStatus.value !is ConnectionStatus.Connecting &&
-                            ((connectionStatus.value?.connection?.isConnected != true && connectionStatus.value !is ConnectionStatus.Error)
-                                    || forceReconnect)) {
+        private fun connectLifecycleOwner(lifecycleOwner: LifecycleOwner) {
+            val lifecycleOwnerCode = lifecycleOwner.hashCode()
+            if (!connectedLifecycleOwners.contains(lifecycleOwnerCode)) {
+                connectedLifecycleOwners[lifecycleOwnerCode] = true
+                connect()
+            }
+        }
 
-                        connectionStatus.value = ConnectionStatus.Connecting()
-                        Timber.d("connecting")
-                        getSpotifyAppRemote()
-                    }
+        private fun disconnectLifecycleOwner(lifecycleOwner: LifecycleOwner) {
+            connectedLifecycleOwners.remove(lifecycleOwner.hashCode())
+            if (connectedLifecycleOwners.isNullOrEmpty()) {
+                disconnect()
+            }
+        }
+
+        fun getStatus() : LiveData<ConnectionStatus> {
+            return connectionStatus
+        }
+
+        fun getConnection() : SpotifyAppRemote? {
+            return connectionStatus.value?.connection
+        }
+
+        fun connect(forceReconnect: Boolean = false) = CoroutineScope(Dispatchers.Main).launch {
+            mutex.withLock {
+                if (connectionStatus.value !is ConnectionStatus.Connecting &&
+                        ((connectionStatus.value?.connection?.isConnected != true && connectionStatus.value !is ConnectionStatus.Error)
+                                || forceReconnect)) {
+                    val oldConnection = connectionStatus.value?.connection
+                    connectionStatus.value = ConnectionStatus.Connecting()
+                    Timber.d("connecting")
+                    getSpotifyAppRemote(oldConnection)
                 }
             }
         }
@@ -100,12 +94,12 @@ class SpotifyConnection @Inject constructor(
             connectionStatus.value = ConnectionStatus.Error(t as SpotifyAppRemoteException)
         }
 
-        private fun getSpotifyAppRemote() {
+        private fun getSpotifyAppRemote(oldConnection: SpotifyAppRemote? = null) {
             val connectionParams = ConnectionParams.Builder(CLIENT_ID)
                     .setRedirectUri(REDIRECT_URI)
                     .showAuthView(true)
                     .build()
-            SpotifyAppRemote.disconnect(connectionStatus.value?.connection)
+            SpotifyAppRemote.disconnect(oldConnection)
             SpotifyAppRemote.connect(TrimifyApp.getContext(), connectionParams,
                     object : Connector.ConnectionListener {
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {

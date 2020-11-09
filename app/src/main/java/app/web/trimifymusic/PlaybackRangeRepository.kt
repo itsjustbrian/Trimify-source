@@ -13,30 +13,21 @@ class PlaybackRangeRepository @Inject constructor(
 ) {
     val allPlaybackRanges: LiveData<List<PlaybackRange>> = playbackRangeDao.getAll()
 
-    private val realtimePlayerState = playerStateSubscription.getPlayerState()
+    private val realtimePlayerState = playerStateSubscription.playerStateStream
     val realtimePlaybackRange = object : MediatorLiveData<PlaybackRange?>() {
         fun combine(playerState: PlayerState?, playbackRange: PlaybackRange?) : PlaybackRange? {
             if (playerState?.track == null) return null
 
             val track = playerState.track
-            var start: Long = 0
-            var end: Long = track.duration
-            var skipped = false
+            val combinedPlaybackRange = PlaybackRange(track)
 
             if (playbackRange != null) {
-                start = playbackRange.start
-                end = playbackRange.end
-                skipped = playbackRange.skip
+                combinedPlaybackRange.start = playbackRange.start
+                combinedPlaybackRange.end = playbackRange.end
+                combinedPlaybackRange.skip = playbackRange.skip
             }
 
-            return PlaybackRange(track.uri,
-                    start,
-                    end,
-                    skipped,
-                    track.name ?: "",
-                    track.artist.name ?: "",
-                    track.duration,
-                    track.imageUri?.raw)
+            return combinedPlaybackRange
         }
 
         init {
@@ -64,6 +55,10 @@ class PlaybackRangeRepository @Inject constructor(
 
     fun get(id: String) : LiveData<PlaybackRange?> {
         return playbackRangeDao.get(id)
+    }
+
+    suspend fun count() : Int {
+        return playbackRangeDao.count()
     }
 
     fun upsert(playbackRange: PlaybackRange) {

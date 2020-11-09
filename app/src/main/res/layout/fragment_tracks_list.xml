@@ -11,4 +11,4 @@
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toTopOf="parent"
     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-    tools:listitem="@layout/recyclerview_item" />
+    tools:listitem="@layout/playback_range_item" />

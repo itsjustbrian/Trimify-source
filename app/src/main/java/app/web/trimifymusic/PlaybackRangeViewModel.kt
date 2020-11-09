@@ -8,19 +8,22 @@ import com.spotify.protocol.types.ImageUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+private const val SAVED_PLAYBACK_RANGE_KEY = "playbackRange"
+private const val SAVED_IS_LIVE_KEY = "isLive"
+
 class PlaybackRangeViewModel @ViewModelInject constructor(
         @Assisted private val savedStateHandle: SavedStateHandle,
         private val playbackRangeRepository: PlaybackRangeRepository,
         private val spotifyDataRepository: SpotifyDataRepository,
-        private val settingsRepository: SettingsReposity,
+        private val settingsRepository: SettingsRepository,
         private val spotifyConnection: SpotifyConnection
 ) : ViewModel() {
 
     var playbackRangesListState: Parcelable? = null
     val allPlaybackRanges = playbackRangeRepository.allPlaybackRanges
 
-    private val savedStatePlaybackRange: MutableLiveData<PlaybackRange?> = savedStateHandle.getLiveData("playbackRange")
-    private val repositoryPlaybackRange: LiveData<PlaybackRange?> = savedStatePlaybackRange.map { it?.trackUID }.switchMap {
+    private val savedStatePlaybackRange: MutableLiveData<PlaybackRange?> = savedStateHandle.getLiveData(SAVED_PLAYBACK_RANGE_KEY)
+    private val repositoryPlaybackRange: LiveData<PlaybackRange?> = savedStatePlaybackRange.map { it?.trackId }.switchMap {
         it?.let { id -> playbackRangeRepository.get(id) } ?: MutableLiveData(null)
     }
 
@@ -31,7 +34,7 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
         }
         addSource(savedStatePlaybackRange) { value = it }
     }
-    private val isLive: MutableLiveData<Boolean> = savedStateHandle.getLiveData("isLive", true)
+    private val isLive: MutableLiveData<Boolean> = savedStateHandle.getLiveData(SAVED_IS_LIVE_KEY, true)
 
     val playbackRange : LiveData<PlaybackRange?> = Transformations.switchMap(isLive) {
         if (it) playbackRangeRepository.realtimePlaybackRange else storedPlaybackRange
@@ -41,8 +44,8 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
         it?.imageUri?.let { uri -> spotifyDataRepository.getImage(ImageUri(uri)) } ?: MutableLiveData(null)
     }
 
-    val controllerEnabled = settingsRepository.controllerEnabled
-    val welcomePageShown = settingsRepository.welcomePageShown
+    val controllerEnabled = settingsRepository.getSetting(Settings.CONTROLLER_ENABLED)
+    fun checkWelcomePageShown(): Boolean = settingsRepository.getSettingSync(Settings.WELCOME_PAGE_SHOWN)
 
     // Assures that realtime state is kept up to date when navigating between pages
     private val dummyObserver = { _: PlaybackRange? -> Unit }
@@ -55,33 +58,35 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
     }
 
     fun onPlaybackRangeChanged(playbackRange: PlaybackRange) = viewModelScope.launch(Dispatchers.IO) {
-        playbackRangeRepository.upsert(playbackRange)
+
+        if (playbackRange.start == 0L && playbackRange.end == playbackRange.duration && !playbackRange.skip)
+            playbackRangeRepository.delete(playbackRange)
+        else {
+            playbackRangeRepository.upsert(playbackRange)
+            if (playbackRangeRepository.count() == 1)
+                settingsRepository.setSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE, playbackRange.trackId)
+        }
     }
 
-    fun removePlaybackRange(playbackRange: PlaybackRange) = viewModelScope.launch(Dispatchers.IO) {
-        playbackRangeRepository.delete(playbackRange)
+    fun setControllerEnabled(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+        settingsRepository.setSetting(Settings.CONTROLLER_ENABLED, enabled)
     }
 
-    fun setControllerEnabled(enabled: Boolean) {
-        settingsRepository.setControllerEnabled(enabled)
+    fun startConnection() {
+        spotifyConnection.register(ProcessLifecycleOwner.get())
     }
 
-    fun onAppFirstOpened() {
-        spotifyConnection.autoRegister = false
-    }
-
-    fun onWelcomePageFinished() {
-        spotifyConnection.autoRegister = true
-        settingsRepository.setWelcomePageShown(true)
-        settingsRepository.setControllerEnabled(true)
-    }
-
-    fun connectToSpotify() {
+    fun forceConnect() {
         SpotifyConnection.connect(true)
     }
 
     fun getConnectionStatus() : LiveData<ConnectionStatus> {
         return spotifyDataRepository.getConnectionStatus()
+    }
+
+    fun onWelcomePageFinished() = viewModelScope.launch(Dispatchers.IO) {
+        settingsRepository.setSetting(Settings.WELCOME_PAGE_SHOWN, true)
+        settingsRepository.setSetting(Settings.CONTROLLER_ENABLED, true)
     }
 
     fun getIsLive(): LiveData<Boolean> = Transformations.distinctUntilChanged(isLive)
