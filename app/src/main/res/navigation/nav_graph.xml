@@ -50,5 +50,12 @@
     <fragment
         android:id="@+id/upgradeFragment"
         android:name="app.web.trimifymusic.UpgradeFragment"
-        android:label="@string/upgrade" />
+        android:label="@string/upgrade_to_premium" />
+    <action
+        android:id="@+id/action_global_upgradeFragment"
+        app:destination="@id/upgradeFragment"
+        app:enterAnim="@anim/fragment_open_enter"
+        app:exitAnim="@anim/fragment_open_exit"
+        app:popEnterAnim="@anim/fragment_close_enter"
+        app:popExitAnim="@anim/fragment_close_exit" />
 </navigation>

@@ -41,8 +41,8 @@ class ConnectionErrorFragment : Fragment() {
             is UserNotAuthorizedException -> getString(R.string.spotify_user_auth_error_message)
             is UnsupportedFeatureVersionException -> getString(R.string.spotify_connect_unsupported_error_message)
             is OfflineModeException -> getString(R.string.spotify_offline_error_message)
+            is AuthenticationFailedException -> getString(R.string.spotify_authentication_error_message)
             is SpotifyRemoteServiceException -> getString(R.string.unexpected_spotify_error_message)
-            is AuthenticationFailedException -> getString(R.string.unexpected_spotify_error_message)
             else -> getString(R.string.unexpected_spotify_error_message)
         }
     }

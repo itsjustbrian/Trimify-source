@@ -26,3 +26,5 @@ data class PlaybackRange(@ColumnInfo(name = "track_id") @PrimaryKey val trackId:
             duration = track.duration,
             imageUri = track.imageUri?.raw)
 }
+
+data class TrackInfo(val name: String?, val artist: String?)

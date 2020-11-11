@@ -5,6 +5,7 @@
     <string name="controller">Controller</string>
     <string name="trimmed_tracks">Trimmed Tracks</string>
     <string name="tracks_list_menu_item_description">Navigate to trimmed tracks list</string>
+    <string name="upgrade_to_premium">Upgrade to premium</string>
     <string name="upgrade">Upgrade</string>
     <string name="upgrade_menu_item_description">Navigate to premium upgrade page</string>
     <string name="controller_channel_name">Controller status</string>
@@ -19,11 +20,10 @@
     <string name="spotify_user_auth_error_message">For Trimify to work, you need to authorize it to connect to and control Spotify. Reconnect and click "Accept" to grant Trimify permission</string>
     <string name="spotify_connect_unsupported_error_message">The version of Spotify on this device doesn\'t support remote connection. Update Spotify in the Play Store and then try reconnecting</string>
     <string name="spotify_offline_error_message">Spotify is set to "Offline Mode" and can\'t establish a connection. Switch "Offline Mode" off and then try reconnecting</string>
-    <string name="spotify_authentication_error_message">Spotify couldn\'t authenticate with Trimify</string>
+    <string name="spotify_authentication_error_message">Couldn\'t authenticate with Spotify</string>
     <string name="unexpected_spotify_error_message">Uh oh. Trimify disconnected unexpectedly.</string>
     <string name="start_time">Start time</string>
     <string name="end_time">End time</string>
     <string name="skip">Skip</string>
     <string name="skipped">Skipped</string>
-    <string name="buy_now">Buy now</string>
 </resources>

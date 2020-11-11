@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,6 +48,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
         private var connectionStatus = MutableLiveData<ConnectionStatus>(ConnectionStatus.Disconnected())
         private val connectedLifecycleOwners: HashMap<Int, Boolean> = HashMap()
         private val mutex: Mutex = Mutex()
+        private var numAuthenticationAttempts = AtomicInteger(0)
 
         private fun connectLifecycleOwner(lifecycleOwner: LifecycleOwner) {
             val lifecycleOwnerCode = lifecycleOwner.hashCode()
@@ -94,6 +96,14 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
             connectionStatus.value = ConnectionStatus.Error(t as SpotifyAppRemoteException)
         }
 
+        private fun reconnect(delayMs: Long = 1000) {
+            disconnect()
+            CoroutineScope(Dispatchers.Main).launch {
+                delay(1000)
+                connect()
+            }
+        }
+
         private fun getSpotifyAppRemote(oldConnection: SpotifyAppRemote? = null) {
             val connectionParams = ConnectionParams.Builder(CLIENT_ID)
                     .setRedirectUri(REDIRECT_URI)
@@ -104,6 +114,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                     object : Connector.ConnectionListener {
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
                             connectionStatus.value = ConnectionStatus.Connected(spotifyAppRemote)
+                            numAuthenticationAttempts.set(0)
                             // Reconnect every 30 minutes
                             CoroutineScope(Dispatchers.Main).launch {
                                 delay(1000 * 60 * 30)
@@ -116,19 +127,16 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                         override fun onFailure(t: Throwable) {
                             Timber.d(t)
 
-                            // TODO: Should reconnect on AuthenticationFailedException
                             if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
-                                disconnect()
-                                CoroutineScope(Dispatchers.Main).launch {
-                                    delay(1000)
-                                    connect()
-                                }
+                                reconnect()
                                 return
-                            }
-
-                            if (t is SpotifyRemoteServiceException || t is AuthenticationFailedException) {
-                                Timber.e(t)
-                            }
+                            } else if (t is AuthenticationFailedException) {
+                                val numAttempts = numAuthenticationAttempts.getAndIncrement()
+                                if (numAttempts < 3) {
+                                    reconnect()
+                                    return
+                                }
+                            } else if (t is SpotifyRemoteServiceException) Timber.e(t)
 
                             deliverError(t)
                         }

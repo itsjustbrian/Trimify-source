@@ -6,54 +6,79 @@
     android:layout_height="wrap_content"
     android:layout_alignWithParentIfMissing="true"
     android:layout_centerVertical="true"
-    android:background="?android:attr/selectableItemBackground"
-    android:padding="@dimen/standard_spacing">
+    android:background="?android:attr/selectableItemBackground">
 
-    <TextView
-        android:id="@+id/primary_text"
-        style="?attr/textAppearanceListItem"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="44dp"
-        android:ellipsize="end"
-        android:lines="1"
-        app:layout_constrainedWidth="true"
-        app:layout_constraintEnd_toStartOf="@+id/metadata_primary_text"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
+    <RadioButton
+        android:id="@+id/active_trim_button"
+        android:layout_width="48dp"
+        android:layout_height="0dp"
+        android:paddingEnd="8dp"
+        android:paddingStart="60dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:text="Primary text" />
+        tools:visibility="visible" />
 
-    <TextView
-        android:id="@+id/secondary_text"
-        style="?attr/textAppearanceListItemSecondary"
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/constraintLayout2"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="44dp"
-        android:ellipsize="end"
-        android:lines="1"
-        android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintEnd_toStartOf="@+id/metadata_primary_text"
+        android:layout_alignWithParentIfMissing="true"
+        android:layout_centerVertical="true"
+        android:padding="@dimen/standard_spacing"
+        app:layout_constraintEnd_toStartOf="@+id/active_trim_button"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/primary_text"
-        tools:text="Secondary Text" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/secondary_text"
+            style="?attr/textAppearanceListItemSecondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="44dp"
+            android:ellipsize="end"
+            android:lines="1"
+            android:textColor="?android:attr/textColorSecondary"
+            app:layout_constraintEnd_toStartOf="@+id/metadata_primary_text"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/primary_text"
+            tools:text="Secondary Text" />
 
 
-    <TextView
-        android:id="@+id/metadata_primary_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="?colorPrimary"
-        app:layout_constraintBaseline_toBaselineOf="@+id/primary_text"
-        app:layout_constraintEnd_toEndOf="parent"
-        tools:text="0:30 - 4:20" />
+        <TextView
+            android:id="@+id/metadata_primary_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?colorPrimary"
+            app:layout_constraintBaseline_toBaselineOf="@+id/primary_text"
+            app:layout_constraintEnd_toEndOf="parent"
+            tools:text="0:30 - 4:20" />
 
-    <TextView
-        android:id="@+id/metadata_secondary_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        app:layout_constraintBaseline_toBaselineOf="@+id/secondary_text"
-        app:layout_constraintEnd_toEndOf="parent"
-        tools:text="6:30" />
+        <TextView
+            android:id="@+id/metadata_secondary_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:layout_constraintBaseline_toBaselineOf="@+id/secondary_text"
+            app:layout_constraintEnd_toEndOf="parent"
+            tools:text="6:30" />
+
+        <TextView
+            android:id="@+id/primary_text"
+            style="?attr/textAppearanceListItem"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="44dp"
+            android:ellipsize="end"
+            android:lines="1"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toStartOf="@+id/metadata_primary_text"
+            app:layout_constraintHorizontal_bias="0.0"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Primary text" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

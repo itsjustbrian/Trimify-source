@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RadioButton
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -25,10 +26,12 @@ class SelectTrackFragment : Fragment() {
         val navController = findNavController()
 
         viewManager = LinearLayoutManager(activity)
-        viewAdapter = PlaybackRangeListAdapter(requireContext()) {
+        viewAdapter = PlaybackRangeListAdapter(requireContext())
+        viewAdapter.itemClickListener = {
             viewModel.onPlaybackRangeSelected(it)
             navController.navigateUp()
         }
+        viewAdapter.activeTrimChangedListener = { viewModel.setActiveTrim(it) }
         viewAdapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 
         list = view.findViewById(R.id.playback_range_list)
@@ -46,6 +49,12 @@ class SelectTrackFragment : Fragment() {
             viewAdapter.setPlaybackRanges(it)
         }
 
+        if (viewModel.isPremium.value == false) {
+            viewModel.activeTrimId.observe(viewLifecycleOwner) {
+                viewAdapter.activeTrimId = it
+            }
+        }
+
         return view
     }
 
@@ -56,17 +65,22 @@ class SelectTrackFragment : Fragment() {
 }
 
 class PlaybackRangeListAdapter internal constructor(
-        private val context: Context,
-        private val listener: (PlaybackRange) -> Unit
+        private val context: Context
 ) : RecyclerView.Adapter<PlaybackRangeListAdapter.PlaybackRangeViewHolder>() {
 
+    var itemClickListener: ((PlaybackRange) -> Unit)? = null
+    var activeTrimChangedListener: ((String) -> Unit)? = null
+
     private var playbackRanges = emptyList<PlaybackRange>()
+    var activeTrimId: String? = null
+    private var currentActiveTrimButton: RadioButton? = null
 
     class PlaybackRangeViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val primaryText: TextView = itemView.findViewById(R.id.primary_text)
         val secondaryText: TextView = itemView.findViewById(R.id.secondary_text)
         val metadataPrimaryText: TextView = itemView.findViewById(R.id.metadata_primary_text)
         val metadataSecondaryText: TextView = itemView.findViewById(R.id.metadata_secondary_text)
+        val activeTrimButton: RadioButton = itemView.findViewById(R.id.active_trim_button)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaybackRangeViewHolder {
@@ -78,6 +92,7 @@ class PlaybackRangeListAdapter internal constructor(
         val currentItem = playbackRanges[position]
         holder.primaryText.text =  currentItem.name
         holder.secondaryText.text = currentItem.artist
+
         if (currentItem.skip) {
             holder.metadataPrimaryText.text = context.getString(R.string.skipped)
             holder.metadataSecondaryText.visibility = View.GONE
@@ -85,7 +100,25 @@ class PlaybackRangeListAdapter internal constructor(
             holder.metadataPrimaryText.text = formatTimeRange(currentItem.start, currentItem.end)
             holder.metadataSecondaryText.text = formatTime(currentItem.duration)
         }
-        holder.itemView.setOnClickListener { listener(currentItem) }
+
+        if (activeTrimId != null) {
+            holder.activeTrimButton.visibility = View.VISIBLE
+            if (activeTrimId == currentItem.trackId) {
+                currentActiveTrimButton = holder.activeTrimButton
+                holder.activeTrimButton.isChecked = true
+            } else holder.activeTrimButton.isChecked = false
+
+            holder.activeTrimButton.setOnClickListener {
+                if (currentItem.trackId != activeTrimId) {
+                    activeTrimId = currentItem.trackId
+                    currentActiveTrimButton?.isChecked = false
+                    currentActiveTrimButton = it as RadioButton
+                    activeTrimChangedListener?.let { it(currentItem.trackId) }
+                }
+            }
+        }
+
+        itemClickListener?.let { holder.itemView.setOnClickListener { it(currentItem) } }
     }
 
     internal fun setPlaybackRanges(playbackRanges: List<PlaybackRange>) {

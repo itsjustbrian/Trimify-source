@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
@@ -14,6 +15,8 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.onNavDestinationSelected
 import androidx.navigation.ui.setupWithNavController
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -31,10 +34,6 @@ class MainActivity : AppCompatActivity() {
         val navController = navHostFragment.navController
         val toolbar = findViewById<Toolbar>(R.id.topAppBar)
         val upgradeButton = findViewById<View>(R.id.purchase_button)
-
-        upgradeButton.setOnClickListener {
-            navController.navigate(R.id.upgradeFragment)
-        }
 
         val appBarConfiguration = AppBarConfiguration(setOf(navController.graph.startDestination,
                 R.id.welcomeFragment,
@@ -58,6 +57,13 @@ class MainActivity : AppCompatActivity() {
         navController.addOnDestinationChangedListener { _, destination, _ ->
             if (viewModel.premiumStatus.value == false) {
                 upgradeButton.visibility = if(destination.id == R.id.upgradeFragment) View.GONE else View.VISIBLE
+            }
+        }
+
+        upgradeButton.setOnClickListener {
+            lifecycleScope.launch {
+                delay(150) // Let the button animation play
+                navController.navigate(R.id.action_global_upgradeFragment)
             }
         }
     }

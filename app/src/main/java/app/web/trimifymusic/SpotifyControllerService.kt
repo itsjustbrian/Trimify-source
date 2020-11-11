@@ -12,8 +12,10 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.Transformations
 import androidx.lifecycle.lifecycleScope
+import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
 import com.spotify.protocol.types.PlayerState
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,26 +35,26 @@ private const val CONNECTION_ERRORS_CHANNEL_ID = "ConnectionErrors"
 class SpotifyControllerService : LifecycleService() {
     @Inject lateinit var playbackRangeDao: PlaybackRangeDao
     @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
+    @Inject lateinit var premiumRepository: PremiumRepository
+    @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var spotifyConnection: SpotifyConnection
 
     private var wakeLock: PowerManager.WakeLock? = null
-
     private var isServiceStarted = false
-
     private var currentPlaybackRange: PlaybackRange? = null
     private var lastPlayerState: PlayerState? = null
     private var processingTrackChange = false
     private var skippedIntro = false
     private var seekJob: Job? = null
     private var skipJob: Job? = null
+    private var isPremium: Boolean = true
+    private var activeTrimSetting: String? = null
 
     override fun onCreate() {
         super.onCreate()
 
         spotifyConnection.register(this)
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createControllerNotificationChannels()
-
         startForeground(CONTROLLER_NOTIFICATION_ID, createControllerNotification())
 
         val connectionHasError = Transformations.map(spotifyDataRepository.getConnectionStatus()) { it.error != null }
@@ -60,6 +62,9 @@ class SpotifyControllerService : LifecycleService() {
             if (it) updateNotification(createErrorNotification())
             else updateNotification(createControllerNotification())
         }
+
+        settingsRepository.getSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE).observe(this) { activeTrimSetting = it }
+        premiumRepository.isPremium.observe(this) { isPremium = it }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -139,7 +144,8 @@ class SpotifyControllerService : LifecycleService() {
             skipJob?.run { if (isActive) cancel() }
             processingTrackChange = false
             skippedIntro = false
-            currentPlaybackRange = playbackRangeDao.getOnce(track.uri)
+            val playbackRange = playbackRangeDao.getOnce(track.uri)
+            currentPlaybackRange = if (isPremium || activeTrimSetting == playbackRange?.trackId) playbackRange else null
         }
 
         val playbackRange = currentPlaybackRange

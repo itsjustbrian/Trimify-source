@@ -2,12 +2,12 @@
 
     <!-- Base application theme. -->
     <style name="Theme.MyApp" parent="Theme.MaterialComponents.NoActionBar">
-        <item name="colorPrimary">#FFFFFF</item>
-        <item name="colorPrimaryVariant">#212121</item>
-        <item name="colorOnPrimary">#000000</item>
-        <item name="colorOnSurface">#FFFFFF</item>
-        <item name="colorAccent">#00E676</item>
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+        <item name="colorOnSurface">@color/colorOnSurface</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:statusBarColor">@color/colorPrimaryVariant</item>
     </style>
 
     <!-- The default font for RecyclerView items is too small. The margin is a simple delimiter between the words. -->

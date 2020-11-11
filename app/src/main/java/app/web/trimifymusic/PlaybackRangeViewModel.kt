@@ -4,6 +4,7 @@ import android.os.Parcelable
 import androidx.hilt.Assisted
 import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
+import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.protocol.types.ImageUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -16,11 +17,13 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
         private val playbackRangeRepository: PlaybackRangeRepository,
         private val spotifyDataRepository: SpotifyDataRepository,
         private val settingsRepository: SettingsRepository,
+        premiumRepository: PremiumRepository,
         private val spotifyConnection: SpotifyConnection
 ) : ViewModel() {
 
     var playbackRangesListState: Parcelable? = null
     val allPlaybackRanges = playbackRangeRepository.allPlaybackRanges
+    val isPremium = premiumRepository.isPremium
 
     private val savedStatePlaybackRange: MutableLiveData<PlaybackRange?> = savedStateHandle.getLiveData(SAVED_PLAYBACK_RANGE_KEY)
     private val repositoryPlaybackRange: LiveData<PlaybackRange?> = savedStatePlaybackRange.map { it?.trackId }.switchMap {
@@ -44,7 +47,12 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
         it?.imageUri?.let { uri -> spotifyDataRepository.getImage(ImageUri(uri)) } ?: MutableLiveData(null)
     }
 
+    val trackInfo = playbackRange.map {
+        TrackInfo(it?.name, it?.artist)
+    }
+
     val controllerEnabled = settingsRepository.getSetting(Settings.CONTROLLER_ENABLED)
+    val activeTrimId = settingsRepository.getSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE)
     fun checkWelcomePageShown(): Boolean = settingsRepository.getSettingSync(Settings.WELCOME_PAGE_SHOWN)
 
     // Assures that realtime state is kept up to date when navigating between pages
@@ -63,13 +71,17 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
             playbackRangeRepository.delete(playbackRange)
         else {
             playbackRangeRepository.upsert(playbackRange)
-            if (playbackRangeRepository.count() == 1)
+            if (isPremium.value == false && playbackRangeRepository.count() == 1)
                 settingsRepository.setSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE, playbackRange.trackId)
         }
     }
 
     fun setControllerEnabled(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
         settingsRepository.setSetting(Settings.CONTROLLER_ENABLED, enabled)
+    }
+
+    fun setActiveTrim(id: String) = viewModelScope.launch(Dispatchers.IO) {
+        settingsRepository.setSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE, id)
     }
 
     fun startConnection() {

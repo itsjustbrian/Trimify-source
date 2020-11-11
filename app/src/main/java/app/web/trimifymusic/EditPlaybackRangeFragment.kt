@@ -54,6 +54,11 @@ class EditPlaybackRangeFragment : Fragment() {
             it?.let { renderPlaybackRange(it) }
         }
 
+        viewModel.trackInfo.observe(viewLifecycleOwner) {
+            trackName.text = it.name
+            trackArtist.text = it.artist
+        }
+
         viewModel.albumImage.observe(viewLifecycleOwner) {
             it?.let { albumCoverView.setImageBitmap(it) }
         }
@@ -62,7 +67,7 @@ class EditPlaybackRangeFragment : Fragment() {
             formatTime(value)
         }
 
-        trackName.isSelected = true
+        startEndSeek.setMinSeparationValue(1000 * 10F)
 
         viewModel.controllerEnabled.observe(viewLifecycleOwner) { enabled ->
             controllerServiceSwitch.isChecked = enabled
@@ -107,13 +112,11 @@ class EditPlaybackRangeFragment : Fragment() {
         incrementEndTimeButton.setOnClickListener(null)
         decrementEndTimeButton.setOnClickListener(null)
 
-        trackName.text = playbackRange.name
-        trackArtist.text = playbackRange.artist
         startTimeDisplay.text = formatTime(playbackRange.start)
         endTimeDisplay.text = formatTime(playbackRange.end)
         skipTrackCheckBox.isChecked = playbackRange.skip
 
-        startEndSeek.valueTo = playbackRange.duration.toFloat()
+        if (playbackRange.duration > 0) startEndSeek.valueTo = playbackRange.duration.toFloat()
         if (playbackRange.start >= startEndSeek.valueFrom &&
                 playbackRange.end <= startEndSeek.valueTo &&
                 playbackRange.start < playbackRange.end) {
