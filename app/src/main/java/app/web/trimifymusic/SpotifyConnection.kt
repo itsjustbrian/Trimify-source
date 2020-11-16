@@ -48,7 +48,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
         private var connectionStatus = MutableLiveData<ConnectionStatus>(ConnectionStatus.Disconnected())
         private val connectedLifecycleOwners: HashMap<Int, Boolean> = HashMap()
         private val mutex: Mutex = Mutex()
-        private var numAuthenticationAttempts = AtomicInteger(0)
+        private var numConnectionAttempts = AtomicInteger(0)
 
         private fun connectLifecycleOwner(lifecycleOwner: LifecycleOwner) {
             val lifecycleOwnerCode = lifecycleOwner.hashCode()
@@ -99,7 +99,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
         private fun reconnect(delayMs: Long = 1000) {
             disconnect()
             CoroutineScope(Dispatchers.Main).launch {
-                delay(1000)
+                delay(delayMs)
                 connect()
             }
         }
@@ -114,7 +114,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                     object : Connector.ConnectionListener {
                         override fun onConnected(spotifyAppRemote: SpotifyAppRemote) {
                             connectionStatus.value = ConnectionStatus.Connected(spotifyAppRemote)
-                            numAuthenticationAttempts.set(0)
+                            numConnectionAttempts.set(0)
                             // Reconnect every 30 minutes
                             CoroutineScope(Dispatchers.Main).launch {
                                 delay(1000 * 60 * 30)
@@ -130,14 +130,15 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                             if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
                                 reconnect()
                                 return
-                            } else if (t is AuthenticationFailedException) {
-                                val numAttempts = numAuthenticationAttempts.getAndIncrement()
+                            } else if (t is AuthenticationFailedException || t is SpotifyRemoteServiceException) {
+                                val numAttempts = numConnectionAttempts.getAndIncrement()
                                 if (numAttempts < 3) {
                                     reconnect()
                                     return
                                 }
-                            } else if (t is SpotifyRemoteServiceException) Timber.e(t)
+                            }
 
+                            if (t is SpotifyRemoteServiceException) Timber.e(t)
                             deliverError(t)
                         }
                     })

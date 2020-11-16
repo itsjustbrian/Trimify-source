@@ -26,14 +26,10 @@ class UpgradeFragment : Fragment() {
             if (it) navController.navigate(R.id.editPlaybackRangeFragment)
         }
 
-//        val premiumPrice = view.findViewById<TextView>(R.id.premium_price)
-//        val premiumTitle = view.findViewById<TextView>(R.id.premium_title)
-//        val premiumDescription = view.findViewById<TextView>(R.id.premium_description)
-//        viewModel.premiumDetails.observe(viewLifecycleOwner) {
-//            premiumPrice.text = it?.price
-//            premiumTitle.text = it?.title
-//            premiumDescription.text = it?.description
-//        }
+        val premiumPrice = view.findViewById<TextView>(R.id.price)
+        viewModel.premiumDetails.observe(viewLifecycleOwner) {
+            premiumPrice.text = it?.price
+        }
 
         return view
     }

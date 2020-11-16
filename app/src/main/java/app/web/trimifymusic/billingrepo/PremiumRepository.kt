@@ -32,10 +32,8 @@ class PremiumRepository @Inject constructor(
 
         if (lifecycleOwner != null)
             billingManager.getConnectionStatus().observe(lifecycleOwner) { connected ->
-                if (connected) lifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    billingManager.querySkuDetails(arrayListOf(PREMIUM_SKU), BillingClient.SkuType.INAPP)?.forEach {
-                        if (it.sku == PREMIUM_SKU) skuDetailsDao.upsert(it)
-                    }
+                if (connected) lifecycleOwner.lifecycleScope.launch {
+                    getPremiumSku()
                 }
             }
     }
@@ -59,11 +57,27 @@ class PremiumRepository @Inject constructor(
         billingManager.stop()
     }
 
+    private suspend fun getPremiumSku() : SkuDetails? = withContext(Dispatchers.IO) {
+        billingManager.querySkuDetails(arrayListOf(PREMIUM_SKU), BillingClient.SkuType.INAPP)?.forEach {
+            if (it.sku == PREMIUM_SKU) {
+                skuDetailsDao.upsert(it)
+                return@withContext it
+            }
+        }
+        return@withContext null
+    }
+
     val isPremium: LiveData<Boolean> = entitlementDao.get(PREMIUM_SKU).map { it != null }
     val skuDetails = skuDetailsDao.get(PREMIUM_SKU)
 
     suspend fun purchase() {
-        if (activity == null) throw Error("Purchase must be called from an Activity context")
-        skuDetails.value?.let { billingManager.purchase(it, activity) }
+        if (activity == null || lifecycleOwner == null) throw Error("Purchase must be called from an Activity context")
+        var premiumSku = skuDetails.value
+        if (premiumSku == null) {
+            lifecycleOwner.lifecycleScope.launch {
+                premiumSku = getPremiumSku()
+            }
+        }
+        premiumSku?.let { billingManager.purchase(it, activity) }
     }
 }

@@ -3,6 +3,7 @@ package app.web.trimifymusic
 import android.os.Bundle
 import android.view.*
 import android.widget.*
+import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -41,7 +42,7 @@ class EditPlaybackRangeFragment : Fragment() {
         trackArtist = view.findViewById<View>(R.id.artist) as TextView
         startEndSeek = view.findViewById<View>(R.id.startEndSeek) as RangeSlider
         liveUpdatesSwitch = view.findViewById<View>(R.id.liveUpdatesSwitch) as SwitchMaterial
-        controllerServiceSwitch = view.findViewById<View>(R.id.controllerServiceSwitch) as SwitchMaterial
+        //controllerServiceSwitch = view.findViewById<View>(R.id.controllerServiceSwitch) as SwitchMaterial
         startTimeDisplay = view.findViewById<View>(R.id.startTime) as TextView
         endTimeDisplay = view.findViewById<View>(R.id.endTime) as TextView
         incrementStartTimeButton = view.findViewById<View>(R.id.incrementStartTimeButton) as ImageButton
@@ -49,6 +50,8 @@ class EditPlaybackRangeFragment : Fragment() {
         incrementEndTimeButton = view.findViewById<View>(R.id.incrementEndTimeButton) as ImageButton
         decrementEndTimeButton = view.findViewById<View>(R.id.decrementEndTimeButton) as ImageButton
         skipTrackCheckBox = view.findViewById<View>(R.id.skipTrackCheckbox) as CheckBox
+
+        trackName.isSelected = true
 
         viewModel.playbackRange.observe(viewLifecycleOwner) {
             it?.let { renderPlaybackRange(it) }
@@ -70,11 +73,21 @@ class EditPlaybackRangeFragment : Fragment() {
         startEndSeek.setMinSeparationValue(1000 * 10F)
 
         viewModel.controllerEnabled.observe(viewLifecycleOwner) { enabled ->
-            controllerServiceSwitch.isChecked = enabled
+            //controllerServiceSwitch.isChecked = enabled
         }
 
         viewModel.getIsLive().observe(viewLifecycleOwner) { isLive ->
             liveUpdatesSwitch.isChecked = isLive
+        }
+
+        val controlsMotionLayout = view.findViewById<MotionLayout>(R.id.playbackControlsContainer)
+        val playOnSpotifyButton = view.findViewById<Button>(R.id.playOnSpotifyButton)
+        val toggleButton = view.findViewById<ToggleButton>(R.id.toggleButton)
+        playOnSpotifyButton.setOnClickListener {
+            controlsMotionLayout.transitionToEnd()
+        }
+        toggleButton.setOnClickListener {
+            controlsMotionLayout.transitionToStart()
         }
 
         // Sync call
@@ -96,9 +109,9 @@ class EditPlaybackRangeFragment : Fragment() {
             viewModel.setIsLive(isChecked)
         }
 
-        controllerServiceSwitch.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.setControllerEnabled(isChecked)
-        }
+//        controllerServiceSwitch.setOnCheckedChangeListener { _, isChecked ->
+//            viewModel.setControllerEnabled(isChecked)
+//        }
     }
 
     private fun renderPlaybackRange(playbackRange: PlaybackRange) {
