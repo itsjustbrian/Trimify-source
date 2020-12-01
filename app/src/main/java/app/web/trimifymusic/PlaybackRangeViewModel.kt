@@ -7,7 +7,9 @@ import androidx.lifecycle.*
 import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.protocol.types.ImageUri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SAVED_PLAYBACK_RANGE_KEY = "playbackRange"
 private const val SAVED_IS_LIVE_KEY = "isLive"
@@ -24,6 +26,9 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
     var playbackRangesListState: Parcelable? = null
     val allPlaybackRanges = playbackRangeRepository.allPlaybackRanges
     val isPremium = premiumRepository.isPremium
+    val playerState = spotifyDataRepository.realtimePlayerState.map {
+        it?.let { PlayerStateView(it) }
+    }
 
     private val savedStatePlaybackRange: MutableLiveData<PlaybackRange?> = savedStateHandle.getLiveData(SAVED_PLAYBACK_RANGE_KEY)
     private val repositoryPlaybackRange: LiveData<PlaybackRange?> = savedStatePlaybackRange.map { it?.trackId }.switchMap {
@@ -47,7 +52,7 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
         it?.imageUri?.let { uri -> spotifyDataRepository.getImage(ImageUri(uri)) } ?: MutableLiveData(null)
     }
 
-    val trackInfo = playbackRange.map {
+    val trackInfo = playbackRange.distinctUntilChanged { old, new -> old?.trackId == new?.trackId }.map {
         TrackInfo(it?.name, it?.artist)
     }
 
@@ -112,6 +117,18 @@ class PlaybackRangeViewModel @ViewModelInject constructor(
     fun onPlaybackRangeSelected(playbackRange: PlaybackRange) {
         isLive.value = false
         savedStatePlaybackRange.value = playbackRange
+    }
+
+    fun resumeSpotify() = viewModelScope.launch(Dispatchers.IO) { spotifyDataRepository.resume() }
+    fun pauseSpotify() = viewModelScope.launch(Dispatchers.IO) { spotifyDataRepository.pause() }
+    fun skipPreviousSpotify() = viewModelScope.launch(Dispatchers.IO) { spotifyDataRepository.skipPrevious() }
+    fun skipNextSpotify() = viewModelScope.launch(Dispatchers.IO) { spotifyDataRepository.skipNext() }
+    fun seekSpotifyTo(position: Float) = viewModelScope.launch(Dispatchers.IO) { spotifyDataRepository.seekTo(position.toLong()) }
+    fun onPlayOnSpotifyClicked(trackId: String) = viewModelScope.launch(Dispatchers.IO) {
+        spotifyDataRepository.play(trackId)
+        // Little hacky. Giving Spotify some extra time to let us know the track is playing
+        delay(1000)
+        withContext(Dispatchers.Main) { setIsLive(true) }
     }
 
     init {

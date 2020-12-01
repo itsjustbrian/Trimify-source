@@ -1,21 +1,22 @@
 package app.web.trimifymusic
 
+import android.view.View
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.google.android.material.slider.Slider
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.floor
 
 fun <T> debounce(delayMs: Long = 500L,
-                 coroutineContext: CoroutineContext,
                  f: (T) -> Unit): (T) -> Unit {
     var debounceJob: Job? = null
     return { param: T ->
         debounceJob?.cancel()
-        debounceJob = CoroutineScope(coroutineContext).launch {
+        debounceJob = CoroutineScope(Dispatchers.Main).launch {
             delay(delayMs)
             f(param)
         }

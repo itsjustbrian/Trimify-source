@@ -15,7 +15,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/skip"
-        android:textSize="18sp"
+        android:textSize="14sp"
         app:layout_constraintBottom_toBottomOf="@+id/startTimeContainer"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/startTimeContainer" />
@@ -24,6 +24,7 @@
         android:id="@+id/imageView"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginTop="8dp"
         android:adjustViewBounds="true"
         android:contentDescription="@string/album_cover"
         android:scaleType="centerCrop"
@@ -32,29 +33,30 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.0"
+        app:layout_constraintTop_toBottomOf="@+id/liveUpdatesSwitch"
         app:layout_constraintVertical_chainStyle="packed"
         app:srcCompat="@drawable/album_placeholder" />
 
     <TextView
         android:id="@+id/artist"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:ellipsize="end"
         android:lines="1"
         android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+        android:textSize="16sp"
         app:layout_constraintBottom_toTopOf="@+id/startTimeContainer"
-        app:layout_constraintEnd_toStartOf="@+id/liveUpdatesSwitch"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="@+id/name"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/name"
         tools:text="Track artist" />
 
     <TextView
         android:id="@+id/name"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:layout_marginTop="16dp"
         android:ellipsize="marquee"
         android:focusable="true"
@@ -63,18 +65,17 @@
         android:scrollHorizontally="true"
         android:singleLine="true"
         android:textAppearance="@style/TextAppearance.AppCompat.Large"
+        android:textSize="20sp"
         app:layout_constraintBottom_toTopOf="@+id/artist"
-        app:layout_constraintEnd_toStartOf="@+id/liveUpdatesSwitch"
-        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/imageView"
-        app:layout_constraintVertical_chainStyle="packed"
         tools:text="Track name" />
 
     <androidx.constraintlayout.motion.widget.MotionLayout
         android:id="@+id/playbackControlsContainer"
         android:layout_width="0dp"
-        android:layout_height="80dp"
+        android:layout_height="112dp"
         app:layoutDescription="@xml/playback_controls_animation"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -89,38 +90,70 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            tools:visibility="gone" />
 
-        <ToggleButton
+        <Button
+            android:id="@+id/skipPreviousButton"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            android:layout_marginEnd="16dp"
+            app:icon="@drawable/ic_skip_previous_24px"
+            app:iconSize="40dp"
+            app:layout_constraintBottom_toBottomOf="@+id/pausePlayButton"
+            app:layout_constraintEnd_toStartOf="@id/pausePlayButton"
+            app:layout_constraintTop_toTopOf="@+id/pausePlayButton" />
+
+        <Button
+            android:id="@+id/skipNextButton"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            android:layout_marginStart="16dp"
+            app:icon="@drawable/ic_skip_next_24px"
+            app:iconSize="40dp"
+            app:layout_constraintBottom_toBottomOf="@+id/pausePlayButton"
+            app:layout_constraintStart_toEndOf="@id/pausePlayButton"
+            app:layout_constraintTop_toTopOf="@+id/pausePlayButton" />
+
+        <Button
             android:id="@+id/pausePlayButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/pause_play"
-            android:backgroundTint="@color/colorPrimary"
-            android:checked="false"
-            android:text=""
-            android:textOff=""
-            android:textOn=""
-            app:layout_constraintBottom_toBottomOf="parent"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            android:checkable="true"
+            app:icon="@drawable/pause_play"
+            app:iconTint="@color/pause_play_color"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/seekBar" />
 
-        <ImageButton
-            android:id="@+id/skipPreviousButton"
-            android:src="@drawable/ic_skip_previous_24px"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            app:layout_constraintEnd_toStartOf="@id/pausePlayButton"
-            app:layout_constraintTop_toTopOf="parent" />
+        <TextView
+            android:id="@+id/playbackPositionDisplay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:translationY="-12dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/seekBar"
+            tools:text="1:23" />
 
-        <ImageButton
-            android:id="@+id/skipNextButton"
-            android:src="@drawable/ic_skip_next_24px"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            app:layout_constraintStart_toEndOf="@id/pausePlayButton"
-            app:layout_constraintTop_toTopOf="parent" />
+        <TextView
+            android:id="@+id/playbackDurationDisplay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="14dp"
+            android:translationY="-12dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/seekBar"
+            tools:text="5:42" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/seekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:valueFrom="0"
+            app:labelBehavior="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:thumbColor="@color/seek_slider_color"
+            app:trackColorActive="@color/seek_slider_color" />
 
     </androidx.constraintlayout.motion.widget.MotionLayout>
 
@@ -135,39 +168,31 @@
         app:layout_constraintVertical_bias="0.0">
 
 
-        <ImageButton
+        <Button
             android:id="@+id/decrementEndTimeButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:scaleType="fitXY"
-            android:tint="@color/colorPrimary"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            app:icon="@drawable/ic_chevron_left_24px"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/endTime"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_chevron_left_24px" />
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
+        <Button
             android:id="@+id/incrementEndTimeButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:scaleType="fitXY"
-            android:tint="@color/colorPrimary"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            app:icon="@drawable/ic_chevron_right_24px"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_chevron_right_24px" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/endTime"
-            android:layout_width="wrap_content"
+            android:layout_width="35dp"
             android:layout_height="wrap_content"
             android:contentDescription="@string/start_time"
             android:textSize="18sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/incrementEndTimeButton"
+            app:layout_constraintStart_toEndOf="@id/decrementEndTimeButton"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="2:32" />
 
@@ -182,42 +207,33 @@
         app:layout_constraintHorizontal_chainStyle="spread_inside">
 
 
-        <ImageButton
+        <Button
             android:id="@+id/decrementStartTimeButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:scaleType="fitXY"
-            android:tint="@color/colorPrimary"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            app:icon="@drawable/ic_chevron_left_24px"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/startTime"
-            app:layout_constraintHorizontal_bias="1.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.702"
-            app:srcCompat="@drawable/ic_chevron_left_24px" />
+            app:layout_constraintVertical_bias="0.702" />
 
-        <ImageButton
+        <Button
             android:id="@+id/incrementStartTimeButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:scaleType="fitXY"
-            android:tint="@color/colorPrimary"
+            style="@style/Widget.AppTheme.Button.IconButton"
+            app:icon="@drawable/ic_chevron_right_24px"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.702"
-            app:srcCompat="@drawable/ic_chevron_right_24px" />
+            app:layout_constraintVertical_bias="0.702" />
 
         <TextView
             android:id="@+id/startTime"
-            android:layout_width="wrap_content"
+            android:layout_width="35dp"
             android:layout_height="wrap_content"
             android:contentDescription="@string/start_time"
             android:textSize="18sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/incrementStartTimeButton"
+            app:layout_constraintStart_toEndOf="@id/decrementStartTimeButton"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="2:32" />
 
@@ -228,23 +244,35 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:valueFrom="0"
-        android:valueTo="100"
+        android:valueTo="60000"
         app:layout_constraintBottom_toTopOf="@+id/playbackControlsContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
+        app:trackColorActive="@color/range_slider_color"
         app:values="@array/initial_slider_values" />
 
     <com.google.android.material.switchmaterial.SwitchMaterial
         android:id="@+id/liveUpdatesSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/live"
-        android:textSize="18sp"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:text="Playing on Spotify"
+        android:textSize="14sp"
+        app:layout_constraintBottom_toTopOf="@+id/imageView"
         app:layout_constraintHorizontal_chainStyle="spread_inside"
-        app:layout_constraintTop_toBottomOf="@+id/imageView"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0"
         app:layout_constraintVertical_chainStyle="packed" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/controllerServiceSwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/controller"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="1.0"
+        app:layout_constraintStart_toEndOf="@+id/liveUpdatesSwitch"
+        app:layout_constraintTop_toTopOf="parent" />
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

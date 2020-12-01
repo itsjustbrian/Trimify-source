@@ -118,8 +118,8 @@ class BillingManager @Inject constructor(
                 if (connected == true) {
                     job?.cancel()
                     isConnected.removeObserver(this)
-                    if (it.isActive) scope.launch(Dispatchers.IO) {
-                        it.resume(task())
+                    scope.launch(Dispatchers.IO) {
+                        if (it.isActive) it.resume(task())
                     }
                 }
             }

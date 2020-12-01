@@ -13,22 +13,36 @@ import kotlinx.coroutines.*
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
-class SpotifyDataRepository @Inject constructor() {
+private const val SPOTIFY_COMMAND_TIMEOUT: Long = 4000
+
+class SpotifyDataRepository @Inject constructor(
+        spotifyPlayerStateSubscription: SpotifyPlayerStateSubscription
+) {
+
+    val realtimePlayerState = spotifyPlayerStateSubscription.playerStateStream
+
+    suspend fun play(trackId: String) {
+        return runPlayerCommand { it.playerApi.play(trackId) }
+    }
 
     suspend fun pause() {
-        return runPlayerCommand(4000) { it.playerApi.pause() }
+        return runPlayerCommand { it.playerApi.pause() }
     }
 
     suspend fun resume() {
-        return runPlayerCommand(4000) { it.playerApi.resume() }
+        return runPlayerCommand { it.playerApi.resume() }
     }
 
     suspend fun skipNext() {
-        return runPlayerCommand( 4000) { it.playerApi.skipNext() }
+        return runPlayerCommand { it.playerApi.skipNext() }
+    }
+
+    suspend fun skipPrevious() {
+        return runPlayerCommand { it.playerApi.skipPrevious() }
     }
 
     suspend fun seekTo(position: Long) {
-        return runPlayerCommand( 4000) { it.playerApi.seekTo(position) }
+        return runPlayerCommand { it.playerApi.seekTo(position) }
     }
 
     private var cachedImage: Pair<ImageUri, Bitmap>? = null
@@ -74,7 +88,7 @@ class SpotifyDataRepository @Inject constructor() {
         return SpotifyConnection.getStatus()
     }
 
-    private suspend fun runPlayerCommand(timeoutMillis: Long, f: (SpotifyAppRemote) -> CallResult<Empty>) {
+    private suspend fun runPlayerCommand(timeoutMillis: Long = SPOTIFY_COMMAND_TIMEOUT, f: (SpotifyAppRemote) -> CallResult<Empty>) {
         return withTimeout(timeoutMillis) {
             runSpotifyCommand(SpotifyConnection.getConnection(), f)
         }

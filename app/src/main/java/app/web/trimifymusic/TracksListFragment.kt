@@ -93,13 +93,9 @@ class PlaybackRangeListAdapter internal constructor(
         holder.primaryText.text =  currentItem.name
         holder.secondaryText.text = currentItem.artist
 
-        if (currentItem.skip) {
-            holder.metadataPrimaryText.text = context.getString(R.string.skipped)
-            holder.metadataSecondaryText.visibility = View.GONE
-        } else {
-            holder.metadataPrimaryText.text = formatTimeRange(currentItem.start, currentItem.end)
-            holder.metadataSecondaryText.text = formatTime(currentItem.duration)
-        }
+        holder.metadataPrimaryText.text = if (currentItem.skip) context.getString(R.string.skipped)
+            else formatTimeRange(currentItem.start, currentItem.end)
+        holder.metadataSecondaryText.text = formatTime(currentItem.duration)
 
         if (activeTrimId != null) {
             holder.activeTrimButton.visibility = View.VISIBLE
