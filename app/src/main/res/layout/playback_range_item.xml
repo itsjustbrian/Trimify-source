@@ -8,19 +8,6 @@
     android:layout_centerVertical="true"
     android:background="?android:attr/selectableItemBackground">
 
-    <com.google.android.material.radiobutton.MaterialRadioButton
-        android:id="@+id/active_trim_button"
-        android:layout_width="48dp"
-        android:layout_height="0dp"
-        android:paddingEnd="8dp"
-        android:paddingStart="60dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:visibility="visible" />
-
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/constraintLayout2"
         android:layout_width="0dp"
@@ -28,7 +15,7 @@
         android:layout_alignWithParentIfMissing="true"
         android:layout_centerVertical="true"
         android:padding="@dimen/standard_spacing"
-        app:layout_constraintEnd_toStartOf="@+id/active_trim_button"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 

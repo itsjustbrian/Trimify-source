@@ -1,15 +1,12 @@
 package app.web.trimifymusic
 
 import android.content.Context
-import androidx.datastore.DataStore
-import androidx.datastore.createDataStore
-import androidx.datastore.preferences.Preferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.preferencesKey
 import androidx.datastore.preferences.createDataStore
-import androidx.datastore.preferences.edit
-import androidx.datastore.preferences.preferencesKey
 import androidx.lifecycle.*
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -24,7 +21,6 @@ class NullableSetting<T>(key: Preferences.Key<T>) : Setting<T>(key)
 object Settings {
     val CONTROLLER_ENABLED = NonNullSetting(preferencesKey("controller_enabled"), false)
     val WELCOME_PAGE_SHOWN = NonNullSetting(preferencesKey("welcome_page_shown"), false)
-    val FREE_ACTIVE_PLAYBACK_RANGE = NullableSetting<String>(preferencesKey("free_active_playback_range"))
 }
 
 @Singleton

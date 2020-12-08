@@ -45,6 +45,10 @@ class SpotifyDataRepository @Inject constructor(
         return runPlayerCommand { it.playerApi.seekTo(position) }
     }
 
+    suspend fun seekRelative(relativePosition: Long) {
+        return runPlayerCommand { it.playerApi.seekToRelativePosition(relativePosition) }
+    }
+
     private var cachedImage: Pair<ImageUri, Bitmap>? = null
     fun getImage(uri: ImageUri) : LiveData<Bitmap?> {
         val cached = cachedImage

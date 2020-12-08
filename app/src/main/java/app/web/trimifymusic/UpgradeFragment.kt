@@ -13,7 +13,7 @@ class UpgradeFragment : Fragment() {
     private val viewModel: UpgradeViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view = inflater.inflate(R.layout.fragment_upgrade, container, false)
+        val view = inflater.inflate(R.layout.upgrade_fragment, container, false)
 
         val navController = findNavController()
 
@@ -23,7 +23,7 @@ class UpgradeFragment : Fragment() {
         }
 
         viewModel.premiumStatus.observe(viewLifecycleOwner) {
-            if (it) navController.navigate(R.id.editPlaybackRangeFragment)
+            if (it) navController.navigate(R.id.editTrimFragment)
         }
 
         val premiumPrice = view.findViewById<TextView>(R.id.price)

@@ -13,18 +13,23 @@
                       <LayoutPositions />
                     </value>
                   </entry>
+                  <entry key="action_global_upgradeFragment">
+                    <value>
+                      <LayoutPositions />
+                    </value>
+                  </entry>
                   <entry key="connectionErrorFragment">
                     <value>
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="-142" />
-                            <option name="y" value="323" />
+                            <option name="x" value="-127" />
+                            <option name="y" value="277" />
                           </Point>
                         </option>
                         <option name="myPositions">
                           <map>
-                            <entry key="action_connectionErrorFragment_to_editPlaybackRangeFragment">
+                            <entry key="action_connectionErrorFragment_to_editTrimFragment">
                               <value>
                                 <LayoutPositions />
                               </value>
@@ -34,23 +39,23 @@
                       </LayoutPositions>
                     </value>
                   </entry>
-                  <entry key="editPlaybackRangeFragment">
+                  <entry key="editTrimFragment">
                     <value>
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="82" />
-                            <option name="y" value="-24" />
+                            <option name="x" value="12" />
+                            <option name="y" value="-43" />
                           </Point>
                         </option>
                         <option name="myPositions">
                           <map>
-                            <entry key="action_editPlaybackRangeFragment_to_selectTrackFragment">
+                            <entry key="action_editTrimFragment_to_selectTrackFragment">
                               <value>
                                 <LayoutPositions />
                               </value>
                             </entry>
-                            <entry key="action_editPlaybackRangeFragment_to_welcomeFragment">
+                            <entry key="action_editTrimFragment_to_welcomeFragment">
                               <value>
                                 <LayoutPositions />
                               </value>
@@ -60,13 +65,13 @@
                       </LayoutPositions>
                     </value>
                   </entry>
-                  <entry key="selectTrackFragment">
+                  <entry key="trimsListFragment">
                     <value>
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="343" />
-                            <option name="y" value="-24" />
+                            <option name="x" value="317" />
+                            <option name="y" value="-53" />
                           </Point>
                         </option>
                       </LayoutPositions>
@@ -77,8 +82,8 @@
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="90" />
-                            <option name="y" value="-368" />
+                            <option name="x" value="21" />
+                            <option name="y" value="-380" />
                           </Point>
                         </option>
                       </LayoutPositions>
@@ -89,13 +94,13 @@
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="-149" />
-                            <option name="y" value="-24" />
+                            <option name="x" value="-273" />
+                            <option name="y" value="-34" />
                           </Point>
                         </option>
                         <option name="myPositions">
                           <map>
-                            <entry key="action_welcomeFragment_to_editPlaybackRangeFragment">
+                            <entry key="action_welcomeFragment_to_editTrimFragment">
                               <value>
                                 <LayoutPositions />
                               </value>

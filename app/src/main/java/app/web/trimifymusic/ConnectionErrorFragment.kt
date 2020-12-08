@@ -14,10 +14,10 @@ import com.spotify.protocol.error.SpotifyAppRemoteException
 
 class ConnectionErrorFragment : Fragment() {
 
-    private val viewModel: PlaybackRangeViewModel by activityViewModels()
+    private val viewModel: TrimViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view = inflater.inflate(R.layout.fragment_connection_error, container, false)
+        val view = inflater.inflate(R.layout.connection_error_fragment, container, false)
 
         val errorMessage: TextView = view.findViewById(R.id.welcome_message)
         val reconnectButton: Button = view.findViewById(R.id.reconnect_button)
@@ -27,7 +27,7 @@ class ConnectionErrorFragment : Fragment() {
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {
-            if (it is ConnectionStatus.Connected) findNavController().navigate(R.id.action_connectionErrorFragment_to_editPlaybackRangeFragment)
+            if (it is ConnectionStatus.Connected) findNavController().navigate(R.id.action_connectionErrorFragment_to_editTrimFragment)
             else if (it.error != null) errorMessage.text = getErrorMessage(it.error)
         }
 

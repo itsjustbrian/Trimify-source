@@ -12,7 +12,6 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.Transformations
 import androidx.lifecycle.lifecycleScope
 import app.web.trimifymusic.billingrepo.PremiumRepository
@@ -33,7 +32,7 @@ private const val CONNECTION_ERRORS_CHANNEL_ID = "ConnectionErrors"
 
 @AndroidEntryPoint
 class SpotifyControllerService : LifecycleService() {
-    @Inject lateinit var playbackRangeDao: PlaybackRangeDao
+    @Inject lateinit var trimDao: TrimDao
     @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
     @Inject lateinit var premiumRepository: PremiumRepository
     @Inject lateinit var settingsRepository: SettingsRepository
@@ -41,14 +40,13 @@ class SpotifyControllerService : LifecycleService() {
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var isServiceStarted = false
-    private var currentPlaybackRange: PlaybackRange? = null
+    private var currentTrim: Trim? = null
     private var lastPlayerState: PlayerState? = null
     private var processingTrackChange = false
     private var skippedIntro = false
     private var seekJob: Job? = null
     private var skipJob: Job? = null
     private var isPremium: Boolean = true
-    private var activeTrimSetting: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -63,7 +61,6 @@ class SpotifyControllerService : LifecycleService() {
             else updateNotification(createControllerNotification())
         }
 
-        settingsRepository.getSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE).observe(this) { activeTrimSetting = it }
         premiumRepository.isPremium.observe(this) { isPremium = it }
     }
 
@@ -144,15 +141,15 @@ class SpotifyControllerService : LifecycleService() {
             skipJob?.run { if (isActive) cancel() }
             processingTrackChange = false
             skippedIntro = false
-            val playbackRange = playbackRangeDao.getOnce(track.uri)
-            currentPlaybackRange = if (isPremium || activeTrimSetting == playbackRange?.trackId) playbackRange else null
+            val trim = trimDao.getOnce(track.uri)
+            currentTrim = if (isPremium) trim else null
         }
 
-        val playbackRange = currentPlaybackRange
+        val trim = currentTrim
 
-        if (processingTrackChange || playbackRange == null) return
+        if (processingTrackChange || trim == null) return
 
-        if (playbackRange.skip) {
+        if (trim.skip) {
             Timber.d("Skipping track")
             processingTrackChange = true
             skipJob = lifecycleScope.launch(Dispatchers.Default) {
@@ -167,13 +164,13 @@ class SpotifyControllerService : LifecycleService() {
             return
         }
 
-        if (playbackRange.start > 0 && !skippedIntro) {
+        if (trim.start > 0 && !skippedIntro) {
             skippedIntro = true
             Timber.d("Skipping intro")
             seekJob = lifecycleScope.launch(Dispatchers.Default) {
                 try {
                     delay(1000)
-                    spotifyDataRepository.seekTo(playbackRange.start)
+                    spotifyDataRepository.seekTo(trim.start)
                 } catch (e: SpotifyDisconnectedException) {
                     Timber.d("Intro skip failed")
                     skippedIntro = false
@@ -182,7 +179,7 @@ class SpotifyControllerService : LifecycleService() {
             return
         }
 
-        if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
+        if (trim.end < track.duration && playerState.playbackPosition >= trim.end) {
             processingTrackChange = true
             Timber.d("Skipping outro")
             skipJob = lifecycleScope.launch(Dispatchers.Default) {

@@ -14,9 +14,9 @@ class SpotifyPlayerStateSubscription @Inject constructor() {
 
         val observer = Observer<ConnectionStatus> { connectionStatus ->
             playerStateSubscription = connectionStatus.connection?.run {
-                playerApi.subscribeToPlayerState().setEventCallback(debounce(100) {
-                    mutableLiveData.value = validateState(it)
-                })
+                playerApi.subscribeToPlayerState().setEventCallback {
+                    if (stateIsValid(it)) mutableLiveData.value = it
+                }
             }
         }
 
@@ -32,10 +32,10 @@ class SpotifyPlayerStateSubscription @Inject constructor() {
         }
     }
 
-    fun validateState(playerState: PlayerState?) : PlayerState? {
-        return if (playerState?.track == null ||
-                playerState.playbackPosition < 0 ||
-                playerState.track.duration == 0L) null
-        else playerState
+    private fun stateIsValid(playerState: PlayerState?) : Boolean {
+        return playerState?.track != null &&
+                playerState.playbackPosition >= 0 &&
+                playerState.playbackPosition <= playerState.track.duration &&
+                playerState.track.duration > 0
     }
 }
