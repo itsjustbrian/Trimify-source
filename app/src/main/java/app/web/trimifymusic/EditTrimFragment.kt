@@ -2,19 +2,24 @@ package app.web.trimifymusic
 
 import android.os.Bundle
 import android.view.*
+import android.view.animation.Animation
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.addCallback
 import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class EditTrimFragment : Fragment() {
 
@@ -37,7 +42,11 @@ class EditTrimFragment : Fragment() {
         val view = inflater.inflate(R.layout.edit_trim_fragment, container, false)
         val navController = findNavController()
 
-        if (viewModel.welcomePageShown.value == false) navController.navigate(R.id.action_editTrimFragment_to_welcomeFragment)
+        if (!viewModel.welcomePageShown) navController.navigate(R.id.action_editTrimFragment_to_welcomeFragment)
+
+        val callback = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            viewModel.setIsLive(true)
+        }
 
         pausePlayButton = view.findViewById(R.id.pausePlayButton)
         liveUpdatesSwitch = view.findViewById(R.id.liveUpdatesSwitch)
@@ -56,7 +65,7 @@ class EditTrimFragment : Fragment() {
         val trackArtist : TextView = view.findViewById(R.id.artist)
         val skipTrackCheckBox : CheckBox = view.findViewById(R.id.skipTrackCheckbox)
         val controlsMotionLayout : MotionLayout = view.findViewById(R.id.playbackControlsContainer)
-        val playOnSpotifyButton : Button = view.findViewById(R.id.playOnSpotifyButton)
+        val editOnSpotifyButton : Button = view.findViewById(R.id.editOnSpotifyButton)
         val skipPreviousButton : Button = view.findViewById(R.id.skipPreviousButton)
         val rewindButton : Button = view.findViewById(R.id.rewindButton)
         val playbackDurationDisplay : TextView = view.findViewById(R.id.playbackDurationDisplay)
@@ -70,8 +79,6 @@ class EditTrimFragment : Fragment() {
             trimRangeSlider.setMinSeparationValue(it.minRangeSeparation)
             trimRangeSlider.valueTo = it.duration
             trimRangeSlider.setValues(it.start, it.end)
-            skipTrackCheckBox.isEnabled = it.trimmingEnabled
-            trimRangeSlider.isEnabled = it.trimmingEnabled
         }
 
         incrementStartTimeButton.setOnClickListener { viewModel.onIncrementStartTime() }
@@ -116,15 +123,19 @@ class EditTrimFragment : Fragment() {
             controllerServiceSwitch.isChecked = enabled
         })
 
-        controlsMotionLayout.progress = if (viewModel.getIsLive().value != false) 1F else 0F
-        viewModel.getIsLive().observe(viewLifecycleOwner, { isLive ->
+        viewModel.isLive.observe(viewLifecycleOwner, { isLive ->
+            callback.isEnabled = !isLive
             liveUpdatesSwitch.isChecked = isLive
-            if (isLive) controlsMotionLayout.transitionToEnd()
-            else controlsMotionLayout.transitionToStart()
         })
 
-        playOnSpotifyButton.setOnClickListener {
-            viewModel.onPlayOnSpotifyClicked()
+        controlsMotionLayout.progress = if (viewModel.isEditing.value == true) 1F else 0F
+        viewModel.isEditing.observe(viewLifecycleOwner) {
+            if (it) controlsMotionLayout.transitionToEnd()
+            else controlsMotionLayout.transitionToStart()
+        }
+
+        editOnSpotifyButton.setOnClickListener {
+            viewModel.onEditOnSpotifyClicked()
         }
 
         pausePlayButton.setOnClickListener {
@@ -159,6 +170,8 @@ class EditTrimFragment : Fragment() {
         viewModel.trimView.observe(viewLifecycleOwner) {
             startTimeDisplay.text = it.startFormatted
             endTimeDisplay.text = it.endFormatted
+            skipTrackCheckBox.isEnabled = it.trimmingEnabled
+            trimRangeSlider.isEnabled = it.trimmingEnabled
             it.timeControlButtonsEnabled.run {
                 incrementStartTimeButton.isEnabled = incrementStartTimeButtonEnabled
                 decrementStartTimeButton.isEnabled = decrementStartTimeButtonEnabled

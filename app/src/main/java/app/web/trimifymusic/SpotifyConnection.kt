@@ -4,10 +4,7 @@ import androidx.lifecycle.*
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
-import com.spotify.android.appremote.api.error.AuthenticationFailedException
-import com.spotify.android.appremote.api.error.SpotifyConnectionTerminatedException
-import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
-import com.spotify.android.appremote.api.error.SpotifyRemoteServiceException
+import com.spotify.android.appremote.api.error.*
 import com.spotify.protocol.error.SpotifyAppRemoteException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +26,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
 
     fun deregister(lifecycleOwner: LifecycleOwner) {
         lifecycleOwner.lifecycle.removeObserver(this)
+        disconnectLifecycleOwner(lifecycleOwner)
     }
 
     override fun onStart(owner: LifecycleOwner) {
@@ -127,13 +125,14 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                         override fun onFailure(t: Throwable) {
                             Timber.d(t)
 
-                            if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
+                            if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException ||
+                                (t is UserNotAuthorizedException && t.message == "AUTHENTICATION_SERVICE_UNAVAILABLE")) {
                                 reconnect()
                                 return
                             } else if (t is AuthenticationFailedException || t is SpotifyRemoteServiceException) {
                                 val numAttempts = numConnectionAttempts.getAndIncrement()
                                 if (numAttempts < 3) {
-                                    reconnect()
+                                    reconnect(1000L * (numAttempts + 1))
                                     return
                                 }
                             }

@@ -11,17 +11,16 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.OnLifecycleEvent
+import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.Transformations
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
-import com.spotify.protocol.types.PlayerState
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -37,6 +36,7 @@ class SpotifyControllerService : LifecycleService() {
     @Inject lateinit var premiumRepository: PremiumRepository
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var spotifyConnection: SpotifyConnection
+    @Inject lateinit var editingStateRepository: EditingStateRepository
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var isServiceStarted = false
@@ -46,22 +46,50 @@ class SpotifyControllerService : LifecycleService() {
     private var skippedIntro = false
     private var seekJob: Job? = null
     private var skipJob: Job? = null
-    private var isPremium: Boolean = true
+    private var trimmerJob: Job? = null
+    private var service = this
+
+    private val processLifecycleObserver = object: LifecycleObserver {
+        @OnLifecycleEvent(Lifecycle.Event.ON_START)
+        fun onStart() {
+            spotifyConnection.register(service)
+        }
+
+        @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
+        fun onStop() {
+            spotifyConnection.deregister(service)
+            updateNotification(createControllerNotification("Disabled: Purchase premium for background trimming"))
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
 
-        spotifyConnection.register(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createControllerNotificationChannels()
         startForeground(CONTROLLER_NOTIFICATION_ID, createControllerNotification())
 
-        val connectionHasError = Transformations.map(spotifyDataRepository.getConnectionStatus()) { it.error != null }
-        connectionHasError.observe(this) {
-            if (it) updateNotification(createErrorNotification())
-            else updateNotification(createControllerNotification())
+        spotifyDataRepository.getConnectionStatus().observe(this) {
+            if (it.connection != null && editingStateRepository.isEditing.value != true) {
+                startTrimmer()
+                updateNotification(createControllerNotification())
+            } else stopTrimmer()
+
+            if (it.error != null) updateNotification(createErrorNotification())
         }
 
-        premiumRepository.isPremium.observe(this) { isPremium = it }
+        premiumRepository.isPremium.observe(this) { isPremium ->
+            ProcessLifecycleOwner.get().lifecycle.removeObserver(processLifecycleObserver)
+            if (isPremium) {
+                spotifyConnection.register(service)
+            } else {
+                ProcessLifecycleOwner.get().lifecycle.addObserver(processLifecycleObserver)
+            }
+        }
+
+        editingStateRepository.isEditing.observe(this) {
+            if (it) stopTrimmer()
+            else if (spotifyDataRepository.getConnectionStatus().value?.connection != null) startTrimmer()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -100,13 +128,12 @@ class SpotifyControllerService : LifecycleService() {
                 acquire()
             }
         }
-
-        pollSpotifyState()
     }
 
-    private fun pollSpotifyState() {
-        lifecycleScope.launch(Dispatchers.Default) {
-            while (isServiceStarted) {
+    private fun startTrimmer() {
+        stopTrimmer()
+        trimmerJob = lifecycleScope.launch(Dispatchers.Default) {
+            while (isActive) {
                 val playerState = spotifyDataRepository.getPlayerState()
                 if (playerState != null) {
                     processPlayerState(playerState)
@@ -116,6 +143,8 @@ class SpotifyControllerService : LifecycleService() {
             }
         }
     }
+
+    private fun stopTrimmer() = trimmerJob?.cancel()
 
     private fun stopService() {
         Timber.v("Stopping controller service")
@@ -129,6 +158,7 @@ class SpotifyControllerService : LifecycleService() {
             Timber.d("Controller service stopped without being started: ${e.message}")
         }
         isServiceStarted = false
+        stopTrimmer()
         setServiceState(this, ServiceState.STOPPED)
     }
 
@@ -141,8 +171,7 @@ class SpotifyControllerService : LifecycleService() {
             skipJob?.run { if (isActive) cancel() }
             processingTrackChange = false
             skippedIntro = false
-            val trim = trimDao.getOnce(track.uri)
-            currentTrim = if (isPremium) trim else null
+            currentTrim = trimDao.getOnce(track.uri)
         }
 
         val trim = currentTrim
@@ -215,7 +244,7 @@ class SpotifyControllerService : LifecycleService() {
     private fun createControllerNotificationChannels() {
         createNotificationChannel(NotificationChannel(
                 CONTROLLER_CHANNEL_ID,
-                getString(R.string.controller_channel_name),
+                getString(R.string.trimmer_channel_name),
                 NotificationManager.IMPORTANCE_LOW
         ).apply {
             setShowBadge(false)
@@ -247,7 +276,7 @@ class SpotifyControllerService : LifecycleService() {
         ) else Notification.Builder(this)
 
         builder.setContentIntent(pendingIntent)
-                .setContentTitle(getString(R.string.controller_notification_title))
+                .setContentTitle(getString(R.string.trimmer_notification_title))
                 .setSmallIcon(R.drawable.ic_service_notification)
                 .setOngoing(true)
 

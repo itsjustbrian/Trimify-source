@@ -3,14 +3,16 @@
     <string name="album_cover">Album cover</string>
     <string name="live">Live</string>
     <string name="controller">Controller</string>
+    <string name="trimmer">Trimmer</string>
+    <string name="premium">Premium</string>
     <string name="trimmed_tracks">Trimmed Tracks</string>
     <string name="tracks_list_menu_item_description">Navigate to trimmed tracks list</string>
-    <string name="upgrade_to_premium">Upgrade to premium</string>
+    <string name="purchase_premium">Purchase premium</string>
     <string name="upgrade">Upgrade</string>
-    <string name="upgrade_menu_item_description">Navigate to premium upgrade page</string>
-    <string name="controller_channel_name">Controller status</string>
+    <string name="premium_menu_item_description">Navigate to premium purchase page</string>
+    <string name="trimmer_channel_name">Trimmer status</string>
     <string name="connection_errors_channel_name">Connection errors</string>
-    <string name="controller_notification_title">Trimify controller</string>
+    <string name="trimmer_notification_title">Trimify trimmer</string>
     <string name="status_connected">Connected</string>
     <string name="status_disconnected">Disconnected</string>
     <string name="status_error">Connection error: Tap for more info</string>
@@ -26,4 +28,10 @@
     <string name="end_time">End time</string>
     <string name="skip">Skip</string>
     <string name="skipped">Skipped</string>
+    <string name="playing_on_spotify">Playing on Spotify</string>
+    <string name="unlock_background_trimming">Unlock background trimming</string>
+    <string name="premium_description">With premium, Trimify can keep trimming even when it\'s in the background, and even when it\'s closed</string>
+    <string name="premium_price">$1.99</string>
+    <string name="one_time_purchase">/ one time purchase</string>
+    <string name="buy_now">Buy now</string>
 </resources>

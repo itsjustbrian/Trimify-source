@@ -8,9 +8,7 @@ import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
 import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.protocol.types.ImageUri
-import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.*
-import java.util.concurrent.TimeUnit
 import kotlin.math.floor
 
 private const val SAVED_TRIM_KEY = "trim"
@@ -23,49 +21,19 @@ class TrimViewModel @ViewModelInject constructor(
         private val spotifyDataRepository: SpotifyDataRepository,
         private val settingsRepository: SettingsRepository,
         premiumRepository: PremiumRepository,
-        private val spotifyConnection: SpotifyConnection
+        private val spotifyConnection: SpotifyConnection,
+        private val editingStateRepository: EditingStateRepository
 ) : ViewModel() {
 
     var trimListState: Parcelable? = null
     val allTrims = playbackRangeRepository.allTrims
     val isPremium = premiumRepository.isPremium
 
-    val trimView = MutableLiveData<TrimView>()
     val playerView = MutableLiveData<PlayerStateView>()
 
-    fun onCurrentTrimSliderValueChanged(startValue: Float, endValue: Float) = trim.value?.let {
-        trimView.value =
-                it.copy(startFormatted = it.startFormatted?.let { formatTime(startValue) },
-                        endFormatted = it.endFormatted?.let { formatTime(endValue) },
-                        timeControlButtonsEnabled = TimeControlButtonsEnabled.validateTimeControlButtons(startValue, endValue, it.duration))
-    }
     fun onCurrentPlaybackSliderValueChanged(value: Float) = playerState.value?.let {
         playerView.value = it.copy(playbackPositionFormatted = it.playbackPositionFormatted?.let { formatTime(value) })
     }
-
-//    private var pauseJob: Job? = null
-//    private var pauseObserver: Observer<Trim?>? = null
-//    private fun setPauseTimerIfShould(playbackPosition: Long) {
-//        pauseJob?.cancel()
-//        pauseObserver?.let { currentTrim.removeObserver(it) }
-//        if (playbackPosition <= currentTrim.value?.end ?: -1) {
-//            var trimEnd: Long? = null
-//            pauseObserver = Observer<Trim?> { trim ->
-//                if (trimEnd != trim.end && playbackPosition <= trim.end) {
-//                    trimEnd = trim.end
-//                    pauseJob?.cancel()
-//                    trimEnd?.let {
-//                        pauseJob = viewModelScope.launch {
-//                            val pauseJobStartTime = System.nanoTime()
-//                            delay(it - playbackPosition)
-//                            pauseSpotify()
-//                        }
-//                    }
-//                }
-//            }
-//            pauseObserver?.let { currentTrim.observeForever(it) }
-//        }
-//    }
 
     private val savedStateTrim: MutableLiveData<Trim?> = savedStateHandle.getLiveData(SAVED_TRIM_KEY)
     private val repositoryTrim: LiveData<Trim?> = savedStateTrim.map { it?.trackId }.switchMap {
@@ -79,12 +47,15 @@ class TrimViewModel @ViewModelInject constructor(
         }
         addSource(savedStateTrim) { value = it }
     }
-    private val isLive: MutableLiveData<Boolean> = savedStateHandle.getLiveData(SAVED_IS_LIVE_KEY, true)
-    fun getIsLive(): LiveData<Boolean> = isLive
-    fun setIsLive(isLive: Boolean) {
+
+    val isLive: MutableLiveData<Boolean> = savedStateHandle.getLiveData(SAVED_IS_LIVE_KEY, true)
+    fun setIsLive(isLive: Boolean, trimToSave: Trim? = null) {
         this.isLive.value = isLive
         if (isLive) savedStateTrim.value = null
-        else savedStateTrim.value = playbackRangeRepository.realtimeTrim.value
+        else {
+            savedStateTrim.value = trimToSave ?: playbackRangeRepository.realtimeTrim.value
+            isEditing.value = false
+        }
     }
 
     private val currentTrim : LiveData<Trim?> = Transformations.switchMap(isLive) {
@@ -99,32 +70,56 @@ class TrimViewModel @ViewModelInject constructor(
         TrackInfo(it?.name, it?.artist)
     }.distinctUntilChanged()
 
-    val trim = currentTrim.map {
-        TrimView(it)
+    val isEditing = object: MediatorLiveData<Boolean>() {
+        init {
+            addSource(currentTrim.distinctUntilChanged { old, new -> old?.trackId == new?.trackId }) { setIsEditing(false) }
+        }
+    }
+
+    private fun setIsEditing(isEditing: Boolean) {
+        this.isEditing.value = isEditing
+        if (isEditing) setIsLive(true)
+        else editingStateRepository.setEditingState(false)
+    }
+
+    val trimView = MediatorLiveData<TrimView>().apply {
+        addSource(isEditing) { isEditing -> value?.let { value = it.copy(trimmingEnabled = isEditing) } }
+    }
+
+    val trim = currentTrim.map { trim ->
+        val view = TrimView(trim)
+        trimView.value = (trimView.value ?: view).copy(trim = trim,
+                duration = view.duration,
+                start = view.start,
+                end = view.end,
+                skip = view.skip)
+        view
+    }
+
+    fun onCurrentTrimSliderValueChanged(startValue: Float, endValue: Float) = trimView.value?.let {
+        trimView.value = it.copy(start = startValue, end = endValue)
     }
 
     private val playbackPositionAnimator = TimeAnimator()
 
     val playerState: LiveData<PlayerStateView> = object: MediatorLiveData<PlayerStateView>() {
-        var playerState: PlayerState? = null
         var trim: Trim? = null
         var animationState: PlayerStateView? = null
         var pauseJob: Job? = null
-        var pauseJobStartTime: Long? = null
 
-        fun startPauseTimerIfShould(playerState: PlayerState?, trim: Trim?) {
-            if (playerState == null || trim == null) return
-            val timeSinceLastPauseJob = pauseJobStartTime?.let {
-                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - it)
-            } ?: 0
-            val estimatedPosition = playerState.playbackPosition + timeSinceLastPauseJob
+        fun startPauseTimerIfShould(playerStateView: PlayerStateView?, trim: Trim?) {
+            if (playerStateView == null || trim == null || isEditing.value != true) return
+            val currentPosition = playerStateView.playbackPosition.toLong()
             pauseJob?.cancel()
-            if (!playerState.isPaused && estimatedPosition <= trim.end) {
+            if (!playerStateView.isPaused && currentPosition <= trim.end) {
                 pauseJob = viewModelScope.launch {
-                    pauseJobStartTime = System.nanoTime()
-                    delay(trim.end - estimatedPosition)
+                    var timeToTrimEnd = trim.end - currentPosition
+                    val trackEndBuffer = (1500 - trim.duration + trim.end).coerceAtLeast(0)
+                    timeToTrimEnd -= trackEndBuffer
+                    delay(timeToTrimEnd)
                     pauseSpotify()
-                }.apply { invokeOnCompletion { pauseJobStartTime = null } }
+                    seekSpotifyTo(trim.end)
+                }
             }
         }
 
@@ -155,25 +150,31 @@ class TrimViewModel @ViewModelInject constructor(
             }
 
             addSource(spotifyDataRepository.realtimePlayerState) {
-                playerState = it
-                //startPauseTimerIfShould(playerState, trim)
+                value = PlayerStateView(it)
+                startPauseTimerIfShould(value, trim)
                 if (it?.track != null) {
-                    if (it.isPaused) {
-                        playbackPositionAnimator.cancel()
-                        value = PlayerStateView(it)
-                    } else startAnimationFromState(it)
+                    if (it.isPaused) playbackPositionAnimator.cancel()
+                    else startAnimationFromState(it)
                 }
             }
 
             addSource(currentTrim) {
                 trim = it
-                //startPauseTimerIfShould(playerState, trim)
+                startPauseTimerIfShould(value, trim)
+            }
+
+            addSource(isEditing) {
+                if (!it) {
+                    playbackPositionAnimator.cancel()
+                    pauseJob?.cancel()
+                }
             }
         }
 
         override fun onInactive() {
             super.onInactive()
             playbackPositionAnimator.cancel()
+            pauseJob?.cancel()
         }
     }
 
@@ -182,14 +183,12 @@ class TrimViewModel @ViewModelInject constructor(
     }
 
     val controllerEnabled = settingsRepository.getSetting(Settings.CONTROLLER_ENABLED)
-    val welcomePageShown = MediatorLiveData<Boolean>().apply {
-        addSource(settingsRepository.getSetting(Settings.WELCOME_PAGE_SHOWN)) { value = it }
-    }
+
+    var welcomePageShown = settingsRepository.getSettingSync(Settings.WELCOME_PAGE_SHOWN)
 
     // Assures that state is kept up to date when navigating between pages
     private val dummyObserver = { _: Any? -> }
     init {
-        welcomePageShown.value = settingsRepository.getSettingSync(Settings.WELCOME_PAGE_SHOWN) // Read sync once on startup
         playbackRangeRepository.realtimeTrim.observeForever(dummyObserver)
         isLive.observeForever(dummyObserver)
     }
@@ -250,13 +249,13 @@ class TrimViewModel @ViewModelInject constructor(
     }
 
     fun onWelcomePageFinished() = viewModelScope.launch(Dispatchers.IO) {
+        welcomePageShown = true
         settingsRepository.setSetting(Settings.WELCOME_PAGE_SHOWN, true)
         settingsRepository.setSetting(Settings.CONTROLLER_ENABLED, true)
     }
 
     fun onTrimSelected(trim: Trim) {
-        isLive.value = false
-        savedStateTrim.value = trim
+        setIsLive(false, trim)
     }
 
     fun onPlayPauseChanged(isPaused: Boolean) {
@@ -264,12 +263,16 @@ class TrimViewModel @ViewModelInject constructor(
         else resumeSpotify()
     }
 
-    fun onPlayOnSpotifyClicked() = currentTrim.value?.let {
+    fun onEditOnSpotifyClicked() = currentTrim.value?.let {
+        editingStateRepository.setEditingState(true)
         viewModelScope.launch(Dispatchers.IO) {
             spotifyDataRepository.play(it.trackId)
             // Little hacky. Giving Spotify some extra time to let us know the track is playing
             delay(1000)
-            withContext(Dispatchers.Main) { setIsLive(true) }
+            withContext(Dispatchers.Main) {
+                setIsEditing(true)
+                if (it.start > 0) seekSpotifyTo(it.start)
+            }
         }
     }
 

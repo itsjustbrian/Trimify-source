@@ -82,11 +82,12 @@
         app:layout_constraintStart_toStartOf="parent">
 
         <Button
-            android:id="@+id/playOnSpotifyButton"
+            android:id="@+id/editOnSpotifyButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/colorAccent"
-            android:text="Play on Spotify"
+            android:text="Edit with Spotify"
+            android:visibility="visible"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -257,7 +258,7 @@
         android:id="@+id/liveUpdatesSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Playing on Spotify"
+        android:text="@string/playing_on_spotify"
         android:textSize="14sp"
         app:layout_constraintBottom_toTopOf="@+id/imageView"
         app:layout_constraintHorizontal_chainStyle="spread_inside"
@@ -270,7 +271,7 @@
         android:id="@+id/controllerServiceSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/controller"
+        android:text="@string/trimmer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="1.0"
         app:layout_constraintStart_toEndOf="@+id/liveUpdatesSwitch"

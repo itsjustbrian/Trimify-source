@@ -39,6 +39,18 @@
                       </LayoutPositions>
                     </value>
                   </entry>
+                  <entry key="editSavedTrimFragment">
+                    <value>
+                      <LayoutPositions>
+                        <option name="myPosition">
+                          <Point>
+                            <option name="x" value="524" />
+                            <option name="y" value="-51" />
+                          </Point>
+                        </option>
+                      </LayoutPositions>
+                    </value>
+                  </entry>
                   <entry key="editTrimFragment">
                     <value>
                       <LayoutPositions>
@@ -50,7 +62,7 @@
                         </option>
                         <option name="myPositions">
                           <map>
-                            <entry key="action_editTrimFragment_to_selectTrackFragment">
+                            <entry key="action_editTrimFragment_to_trimsListFragment">
                               <value>
                                 <LayoutPositions />
                               </value>
@@ -70,9 +82,18 @@
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="317" />
+                            <option name="x" value="269" />
                             <option name="y" value="-53" />
                           </Point>
+                        </option>
+                        <option name="myPositions">
+                          <map>
+                            <entry key="action_trimsListFragment_to_editSavedTrimFragment">
+                              <value>
+                                <LayoutPositions />
+                              </value>
+                            </entry>
+                          </map>
                         </option>
                       </LayoutPositions>
                     </value>

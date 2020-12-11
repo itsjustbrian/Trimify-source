@@ -28,7 +28,7 @@
                 android:layout_gravity="end"
                 android:layout_marginEnd="@dimen/standard_spacing"
                 android:backgroundTint="?colorPrimaryVariant"
-                android:text="@string/upgrade"
+                android:text="@string/premium"
                 android:textAllCaps="true"
                 android:textColor="?colorAccent"
                 android:visibility="gone"

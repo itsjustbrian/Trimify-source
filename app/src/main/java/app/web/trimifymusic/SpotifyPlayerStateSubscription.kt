@@ -3,20 +3,20 @@ package app.web.trimifymusic
 import androidx.lifecycle.*
 import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.PlayerState
-import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 
 class SpotifyPlayerStateSubscription @Inject constructor() {
 
-    val playerStateStream: LiveData<PlayerState?> = object: MutableLiveData<PlayerState?>() {
+    val playerStateStream: LiveData<app.web.trimifymusic.PlayerState?> = object: MutableLiveData<app.web.trimifymusic.PlayerState?>() {
         val mutableLiveData = this
         var playerStateSubscription: Subscription<PlayerState?>? = null
 
         val observer = Observer<ConnectionStatus> { connectionStatus ->
             playerStateSubscription = connectionStatus.connection?.run {
-                playerApi.subscribeToPlayerState().setEventCallback {
-                    if (stateIsValid(it)) mutableLiveData.value = it
-                }
+                playerApi.subscribeToPlayerState().setEventCallback(debounce(100) {
+                    val state = PlayerState(it)
+                    if (stateIsValid(state)) mutableLiveData.value = state
+                })
             }
         }
 
@@ -32,7 +32,7 @@ class SpotifyPlayerStateSubscription @Inject constructor() {
         }
     }
 
-    private fun stateIsValid(playerState: PlayerState?) : Boolean {
+    private fun stateIsValid(playerState: app.web.trimifymusic.PlayerState?) : Boolean {
         return playerState?.track != null &&
                 playerState.playbackPosition >= 0 &&
                 playerState.playbackPosition <= playerState.track.duration &&

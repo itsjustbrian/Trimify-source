@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.marginEnd
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
@@ -21,7 +22,7 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    private val viewModel: MainViewModel by viewModels()
+    private val viewModel: TrimViewModel by viewModels()
 
     private val navController: NavController
         get() = findNavController(R.id.nav_host_fragment)
@@ -38,8 +39,8 @@ class MainActivity : AppCompatActivity() {
         val appBarConfiguration = AppBarConfiguration(setOf(navController.graph.startDestination,
                 R.id.welcomeFragment,
                 R.id.connectionErrorFragment))
-        toolbar.setupWithNavController(navController, appBarConfiguration)
 
+        toolbar.setupWithNavController(navController, appBarConfiguration)
         setSupportActionBar(toolbar)
 
         viewModel.controllerEnabled.observe(this) { enabled ->
@@ -50,12 +51,12 @@ class MainActivity : AppCompatActivity() {
             if (it.error != null) navController.navigate(R.id.action_global_connectionErrorFragment)
         }
 
-        viewModel.premiumStatus.observe(this) {
+        viewModel.isPremium.observe(this) {
             upgradeButton.visibility = if (it) View.GONE else View.VISIBLE
         }
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            if (viewModel.premiumStatus.value == false) {
+            if (viewModel.isPremium.value == false) {
                 upgradeButton.visibility = if(destination.id == R.id.upgradeFragment) View.GONE else View.VISIBLE
             }
         }

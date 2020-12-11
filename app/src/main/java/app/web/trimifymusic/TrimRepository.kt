@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Transformations
-import com.spotify.protocol.types.PlayerState
 import javax.inject.Inject
 
 const val MIN_TRIM_RANGE_SEPARATION_MS = 1000L // 1 second
@@ -26,6 +25,7 @@ class TrimRepository @Inject constructor(
 
             if (trim != null) {
                 combinedTrim.start = trim.start
+                if (trim.end > track.duration) trim.end = track.duration
                 combinedTrim.end = trim.end
                 combinedTrim.skip = trim.skip
             }

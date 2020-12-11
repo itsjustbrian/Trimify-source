@@ -1,8 +1,5 @@
 package app.web.trimifymusic
 
-import com.spotify.protocol.types.PlayerState
-import com.spotify.protocol.types.Track
-
 data class PlayerStateView(
     val isPaused: Boolean,
     val playbackPosition: Float,
