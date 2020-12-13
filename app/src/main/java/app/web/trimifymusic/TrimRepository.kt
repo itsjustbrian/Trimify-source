@@ -64,6 +64,10 @@ class TrimRepository @Inject constructor(
         return trimDao.get(id)
     }
 
+    suspend fun getOne(): Trim? {
+        return trimDao.getOne()
+    }
+
     suspend fun count() : Int {
         return trimDao.count()
     }
@@ -74,5 +78,9 @@ class TrimRepository @Inject constructor(
 
     suspend fun delete(trim: Trim) {
         trimDao.delete(trim)
+    }
+
+    suspend fun deleteOne() {
+        trimDao.deleteOne()
     }
 }

@@ -5,8 +5,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.RadioButton
 import android.widget.TextView
+import androidx.constraintlayout.widget.Group
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -24,6 +24,8 @@ class TrimsListFragment : Fragment() {
         val view = inflater.inflate(R.layout.trims_list_fragment, container, false)
 
         val navController = findNavController()
+
+        val noTrimsGroup: Group = view.findViewById(R.id.noTrimsGroup)
 
         viewManager = LinearLayoutManager(activity)
         viewAdapter = PlaybackRangeListAdapter(requireContext())
@@ -45,6 +47,13 @@ class TrimsListFragment : Fragment() {
         }
 
         viewModel.allTrims.observe(viewLifecycleOwner) {
+            if (it.isNullOrEmpty()) {
+                noTrimsGroup.visibility = View.VISIBLE
+                list.visibility = View.GONE
+            } else {
+                noTrimsGroup.visibility = View.GONE
+                list.visibility = View.VISIBLE
+            }
             viewAdapter.setTrims(it)
         }
 

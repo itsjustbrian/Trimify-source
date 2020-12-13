@@ -2,7 +2,7 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nav_graph"
-    android:label="@string/trimmed_tracks"
+    android:label="@string/trims"
     app:startDestination="@id/editTrimFragment">
 
     <action
@@ -11,19 +11,13 @@
         app:popUpTo="@id/nav_graph"
         app:popUpToInclusive="true" />
 
-    <fragment
-        android:id="@+id/editTrimFragment"
-        android:name="app.web.trimifymusic.EditTrimFragment"
-        android:label="@string/app_name">
-        <action
-            android:id="@+id/action_editTrimFragment_to_trimsListFragment"
-            app:destination="@id/trimsListFragment" />
-        <action
-            android:id="@+id/action_editTrimFragment_to_welcomeFragment"
-            app:destination="@id/welcomeFragment"
-            app:popUpTo="@id/welcomeFragment"
-            app:popUpToInclusive="true" />
-    </fragment>
+    <action
+        android:id="@+id/action_global_upgradeFragment"
+        app:destination="@id/upgradeFragment"
+        app:enterAnim="@anim/nav_default_enter_anim"
+        app:exitAnim="@anim/nav_default_exit_anim"
+        app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+        app:popExitAnim="@anim/nav_default_pop_exit_anim" />
     <fragment
         android:id="@+id/connectionErrorFragment"
         android:name="app.web.trimifymusic.ConnectionErrorFragment"
@@ -37,7 +31,7 @@
     <fragment
         android:id="@+id/trimsListFragment"
         android:name="app.web.trimifymusic.TrimsListFragment"
-        android:label="@string/trimmed_tracks" />
+        android:label="@string/trims" />
     <fragment
         android:id="@+id/welcomeFragment"
         android:name="app.web.trimifymusic.WelcomeFragment"
@@ -51,12 +45,18 @@
     <fragment
         android:id="@+id/upgradeFragment"
         android:name="app.web.trimifymusic.UpgradeFragment"
-        android:label="@string/purchase_premium" />
-    <action
-        android:id="@+id/action_global_upgradeFragment"
-        app:destination="@id/upgradeFragment"
-        app:enterAnim="@anim/nav_default_enter_anim"
-        app:exitAnim="@anim/nav_default_exit_anim"
-        app:popEnterAnim="@anim/nav_default_pop_enter_anim"
-        app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+        android:label="@string/get_premium" />
+    <fragment
+        android:id="@+id/editTrimFragment"
+        android:name="app.web.trimifymusic.EditTrimFragment"
+        android:label="@string/app_name">
+        <action
+            android:id="@+id/action_editTrimFragment_to_trimsListFragment"
+            app:destination="@id/trimsListFragment" />
+        <action
+            android:id="@+id/action_editTrimFragment_to_welcomeFragment"
+            app:destination="@id/welcomeFragment"
+            app:popUpTo="@id/welcomeFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 </navigation>

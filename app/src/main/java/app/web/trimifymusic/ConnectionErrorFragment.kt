@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -18,17 +19,26 @@ class ConnectionErrorFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.connection_error_fragment, container, false)
+        val navController = findNavController()
 
-        val errorMessage: TextView = view.findViewById(R.id.welcome_message)
+        val errorMessage: TextView = view.findViewById(R.id.errorMessage)
         val reconnectButton: Button = view.findViewById(R.id.reconnect_button)
+        val reconnectProgress: ProgressBar = view.findViewById(R.id.reconnectProgress)
 
         reconnectButton.setOnClickListener {
             viewModel.forceConnect()
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {
-            if (it is ConnectionStatus.Connected) findNavController().navigate(R.id.action_connectionErrorFragment_to_editTrimFragment)
+            if (it is ConnectionStatus.Connected) navController.navigate(R.id.action_connectionErrorFragment_to_editTrimFragment)
             else if (it.error != null) errorMessage.text = getErrorMessage(it.error)
+            if (it is ConnectionStatus.Connecting) {
+                reconnectProgress.visibility = View.VISIBLE
+                reconnectButton.visibility = View.INVISIBLE
+            } else {
+                reconnectProgress.visibility = View.INVISIBLE
+                reconnectButton.visibility = View.VISIBLE
+            }
         }
 
         return view

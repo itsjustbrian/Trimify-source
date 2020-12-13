@@ -2,6 +2,7 @@ package app.web.trimifymusic
 
 import androidx.lifecycle.LiveData
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Query
 
 @Dao
@@ -18,4 +19,11 @@ abstract class TrimDao : BaseDao<Trim> {
 
     @Query("SELECT COUNT(track_id) FROM trim")
     abstract suspend fun count(): Int
+
+    @Query("SELECT * FROM trim LIMIT 1")
+    abstract suspend fun getOne(): Trim?
+
+    suspend fun deleteOne() {
+        getOne()?.let { delete(it) }
+    }
 }

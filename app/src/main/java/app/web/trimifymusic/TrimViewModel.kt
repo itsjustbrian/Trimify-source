@@ -17,7 +17,7 @@ private const val TRIM_SLIDER_STEP_MS = 1000L
 
 class TrimViewModel @ViewModelInject constructor(
         @Assisted private val savedStateHandle: SavedStateHandle,
-        private val playbackRangeRepository: TrimRepository,
+        private val trimRepository: TrimRepository,
         private val spotifyDataRepository: SpotifyDataRepository,
         private val settingsRepository: SettingsRepository,
         premiumRepository: PremiumRepository,
@@ -26,7 +26,7 @@ class TrimViewModel @ViewModelInject constructor(
 ) : ViewModel() {
 
     var trimListState: Parcelable? = null
-    val allTrims = playbackRangeRepository.allTrims
+    val allTrims = trimRepository.allTrims
     val isPremium = premiumRepository.isPremium
 
     val playerView = MutableLiveData<PlayerStateView>()
@@ -37,7 +37,7 @@ class TrimViewModel @ViewModelInject constructor(
 
     private val savedStateTrim: MutableLiveData<Trim?> = savedStateHandle.getLiveData(SAVED_TRIM_KEY)
     private val repositoryTrim: LiveData<Trim?> = savedStateTrim.map { it?.trackId }.switchMap {
-        it?.let { id -> playbackRangeRepository.get(id) } ?: MutableLiveData(null)
+        it?.let { id -> trimRepository.get(id) } ?: MutableLiveData(null)
     }
 
     private val storedTrim = MediatorLiveData<Trim?>().apply {
@@ -53,13 +53,13 @@ class TrimViewModel @ViewModelInject constructor(
         this.isLive.value = isLive
         if (isLive) savedStateTrim.value = null
         else {
-            savedStateTrim.value = trimToSave ?: playbackRangeRepository.realtimeTrim.value
+            savedStateTrim.value = trimToSave ?: trimRepository.realtimeTrim.value
             isEditing.value = false
         }
     }
 
     private val currentTrim : LiveData<Trim?> = Transformations.switchMap(isLive) {
-        if (it) playbackRangeRepository.realtimeTrim else storedTrim
+        if (it) trimRepository.realtimeTrim else storedTrim
     }
 
     val albumImage = Transformations.switchMap(currentTrim) {
@@ -189,15 +189,17 @@ class TrimViewModel @ViewModelInject constructor(
     // Assures that state is kept up to date when navigating between pages
     private val dummyObserver = { _: Any? -> }
     init {
-        playbackRangeRepository.realtimeTrim.observeForever(dummyObserver)
+        trimRepository.realtimeTrim.observeForever(dummyObserver)
         isLive.observeForever(dummyObserver)
     }
     override fun onCleared() {
         super.onCleared()
-        playbackRangeRepository.realtimeTrim.removeObserver(dummyObserver)
+        trimRepository.realtimeTrim.removeObserver(dummyObserver)
         isLive.removeObserver(dummyObserver)
     }
 
+    val showEditConfirmationDialog = MutableLiveData<Event<Boolean>>()
+    private var pendingTrimChange: Trim? = null
     private fun onTrimChanged(trim: Trim) = viewModelScope.launch(Dispatchers.IO) {
         var start = trim.start
         var end = trim.end
@@ -208,11 +210,25 @@ class TrimViewModel @ViewModelInject constructor(
         if (end >= durationToNearestSecond) end = trim.duration
 
         if (start == 0L && end == trim.duration && !trim.skip)
-            playbackRangeRepository.delete(trim)
+            trimRepository.delete(trim)
         else {
             val newTrim = trim.copy(start = start, end = end)
-            playbackRangeRepository.upsert(newTrim)
+            if (isPremium.value == false && trimRepository.getOne()?.trackId != trim.trackId) {
+                pendingTrimChange = newTrim
+                withContext(Dispatchers.Main) { showEditConfirmationDialog.value = Event(true) }
+            } else trimRepository.upsert(trim)
         }
+    }
+
+    private fun replaceFreeTrim(trim: Trim) = viewModelScope.launch(Dispatchers.IO) {
+        trimRepository.deleteOne()
+        trimRepository.upsert(trim)
+    }
+
+    fun onTrimEditConfirmed() = pendingTrimChange?.let { viewModelScope.launch { replaceFreeTrim(it) }}
+    fun onTrimEditDismissed() {
+        pendingTrimChange = null
+        showEditConfirmationDialog.value = Event(false)
     }
 
     fun onTrimSliderRangeChanged(start: Float, end: Float) {

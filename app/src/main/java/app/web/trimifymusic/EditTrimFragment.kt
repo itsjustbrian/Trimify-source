@@ -15,6 +15,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -72,13 +73,18 @@ class EditTrimFragment : Fragment() {
 
         trackName.isSelected = true
 
+        fun renderTrim(trim: TrimView) {
+            startTimeDisplay.text = trim.startFormatted
+            endTimeDisplay.text = trim.endFormatted
+            skipTrackCheckBox.isChecked = trim.skip
+            trimRangeSlider.setMinSeparationValue(trim.minRangeSeparation)
+            trimRangeSlider.valueTo = trim.duration
+            trimRangeSlider.setValues(trim.start, trim.end)
+            editOnSpotifyButton.visibility = if (trim.editingEnabled) View.VISIBLE else View.INVISIBLE
+        }
+
         viewModel.trim.observe(viewLifecycleOwner) {
-            startTimeDisplay.text = it.startFormatted
-            endTimeDisplay.text = it.endFormatted
-            skipTrackCheckBox.isChecked = it.skip
-            trimRangeSlider.setMinSeparationValue(it.minRangeSeparation)
-            trimRangeSlider.valueTo = it.duration
-            trimRangeSlider.setValues(it.start, it.end)
+            renderTrim(it)
         }
 
         incrementStartTimeButton.setOnClickListener { viewModel.onIncrementStartTime() }
@@ -111,7 +117,9 @@ class EditTrimFragment : Fragment() {
         })
 
         viewModel.albumImage.observe(viewLifecycleOwner, {
-            if (it == null) albumCoverView.setImageDrawable(ContextCompat.getDrawable(requireContext(), R.drawable.album_placeholder));
+            if (it == null) context?.let { context ->
+                albumCoverView.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.album_placeholder))
+            }
             else albumCoverView.setImageBitmap(it)
         })
 
@@ -192,7 +200,27 @@ class EditTrimFragment : Fragment() {
             viewModel.onCurrentPlaybackSliderValueChanged(value)
         }
 
+        viewModel.showEditConfirmationDialog.observe(viewLifecycleOwner) { event ->
+            val showDialog = event.getContentIfNotHandled()
+            if (showDialog == true) showTrimEditConfirmationDialog()
+            else if (showDialog == false) viewModel.trim.value?.let { renderTrim(it) }
+        }
+
         return view
+    }
+
+    private fun showTrimEditConfirmationDialog() {
+        context?.let {
+            MaterialAlertDialogBuilder(it)
+                    .setTitle(resources.getString(R.string.trim_edit_confirmation_dialog_title))
+                    .setMessage(resources.getString(R.string.trim_edit_confirmation_dialog_message))
+                    .setNeutralButton(resources.getString(R.string.cancel)) { _, _ -> }
+                    .setPositiveButton(resources.getString(R.string.accept)) { _, _ ->
+                        viewModel.onTrimEditConfirmed()
+                    }
+                    .setOnDismissListener { viewModel.onTrimEditDismissed() }
+                    .show()
+        }
     }
 
     override fun onStart() {

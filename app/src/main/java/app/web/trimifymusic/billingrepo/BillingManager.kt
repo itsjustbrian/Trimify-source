@@ -24,6 +24,7 @@ class BillingManager @Inject constructor(
 ) {
 
     private lateinit var billingClient: BillingClient
+    val purchasePending = MutableLiveData<Boolean>()
     private val isConnected = MutableLiveData(false)
     fun getConnectionStatus() : LiveData<Boolean> = isConnected.distinctUntilChanged()
     var started = false
@@ -46,7 +47,7 @@ class BillingManager @Inject constructor(
                 .setSkuDetails(skuDetails)
                 .build()
         return runBillingTask { billingClient.launchBillingFlow(activity, flowParams).responseCode } ?:
-        BillingClient.BillingResponseCode.SERVICE_TIMEOUT
+            BillingClient.BillingResponseCode.SERVICE_TIMEOUT
     }
 
     suspend fun queryPurchases(skuType: String = BillingClient.SkuType.INAPP) {
@@ -144,6 +145,9 @@ class BillingManager @Inject constructor(
                 isSignatureValid(purchase) &&
                 acknowledgePurchase(purchase)) {
             entitlementsDao.upsert(Entitlement(purchase.sku, purchase.purchaseToken))
+            withContext(Dispatchers.Main) { purchasePending.value = false }
+        } else if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+            withContext(Dispatchers.Main) { purchasePending.value = true }
         }
     }
 

@@ -10,7 +10,17 @@ data class PlayerState(
 ) {
     constructor(playerState: PlayerState) : this(
             isPaused = playerState.isPaused,
-            playbackPosition = if (playerState.playbackPosition < 0) 0 else playerState.playbackPosition,
+            playbackPosition = fixPlaybackPosition(playerState),
             track = playerState.track
     )
+
+    companion object {
+        private fun fixPlaybackPosition(playerState: PlayerState): Long {
+            val position = playerState.playbackPosition
+            val duration = playerState.track?.duration
+            return if (position < 0) 0
+                else if (duration != null && position > duration) duration
+                else position
+        }
+    }
 }

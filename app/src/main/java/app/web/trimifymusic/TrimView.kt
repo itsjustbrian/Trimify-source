@@ -14,6 +14,8 @@ data class TrimView (private val trim: Trim?,
             if (!trimmingEnabled) TimeControlButtonsEnabled(false)
             else TimeControlButtonsEnabled.validateTimeControlButtons(start, end, duration)
 
+    val editingEnabled = trim != null
+
     val startFormatted = trim?.let { formatTime(start) }
     val endFormatted = trim?.let { formatTime(end) }
 
