@@ -4,14 +4,11 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
-import app.web.trimifymusic.billingrepo.localdb.LocalBillingDb
 
-@Database(entities = [PlaybackRange::class], version = 1, exportSchema = true)
+@Database(entities = [Trim::class], version = 1, exportSchema = true)
 abstract class TrimifyDatabase : RoomDatabase() {
 
-    abstract fun playbackRangeDao(): PlaybackRangeDao
+    abstract fun trimDao(): TrimDao
 
     companion object {
         @Volatile

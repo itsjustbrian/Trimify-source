@@ -12,7 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 object DatabaseModule {
 
     @Provides
-    fun providePlaybackRangeDao(@ApplicationContext appContext: Context) : PlaybackRangeDao {
-        return TrimifyDatabase.getDatabase(appContext).playbackRangeDao()
+    fun provideTrimDao(@ApplicationContext appContext: Context) : TrimDao {
+        return TrimifyDatabase.getDatabase(appContext).trimDao()
     }
 }

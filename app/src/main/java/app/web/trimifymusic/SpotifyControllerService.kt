@@ -12,17 +12,18 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.Transformations
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.OnLifecycleEvent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.MediatorLiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.distinctUntilChanged
 import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.android.appremote.api.error.SpotifyDisconnectedException
-import com.spotify.protocol.types.PlayerState
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -32,39 +33,77 @@ private const val CONTROLLER_CHANNEL_ID = "ControllerNotification"
 private const val CONNECTION_ERRORS_CHANNEL_ID = "ConnectionErrors"
 
 @AndroidEntryPoint
-class SpotifyControllerService : LifecycleService() {
-    @Inject lateinit var playbackRangeDao: PlaybackRangeDao
+class SpotifyControllerService : LifecycleService(), LifecycleObserver {
+    @Inject lateinit var trimDao: TrimDao
     @Inject lateinit var spotifyDataRepository: SpotifyDataRepository
     @Inject lateinit var premiumRepository: PremiumRepository
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var spotifyConnection: SpotifyConnection
+    @Inject lateinit var editingStateRepository: EditingStateRepository
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var isServiceStarted = false
-    private var currentPlaybackRange: PlaybackRange? = null
+    private var currentTrim: Trim? = null
     private var lastPlayerState: PlayerState? = null
     private var processingTrackChange = false
     private var skippedIntro = false
     private var seekJob: Job? = null
     private var skipJob: Job? = null
-    private var isPremium: Boolean = true
-    private var activeTrimSetting: String? = null
+    private var trimmerJob: Job? = null
+    private var isProcessBackgroundLiveData = MutableLiveData<Boolean>()
+
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_START)
+    fun onProcessForeground() { isProcessBackgroundLiveData.value = false }
+
+    @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
+    fun onProcessBackground() { isProcessBackgroundLiveData.value = true }
 
     override fun onCreate() {
         super.onCreate()
 
-        spotifyConnection.register(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createControllerNotificationChannels()
         startForeground(CONTROLLER_NOTIFICATION_ID, createControllerNotification())
 
-        val connectionHasError = Transformations.map(spotifyDataRepository.getConnectionStatus()) { it.error != null }
-        connectionHasError.observe(this) {
-            if (it) updateNotification(createErrorNotification())
-            else updateNotification(createControllerNotification())
+        spotifyConnection.register(this)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+
+        val trimmerEnabled = MediatorLiveData<Boolean>().apply {
+            fun onDependentsChanged(connectionStatus: ConnectionStatus?, isEditing: Boolean, isProcessBackground: Boolean) {
+                if (connectionStatus == null) return
+                value = connectionStatus.connection != null && (!isEditing || isProcessBackground)
+
+                if (connectionStatus.error != null) updateNotification(createErrorNotification())
+                else updateNotification(createControllerNotification())
+            }
+
+            var connectionStatus: ConnectionStatus? = null
+            var isEditing = false
+            var isProcessBackground = false
+            addSource(spotifyDataRepository.getConnectionStatus()) {
+                connectionStatus = it
+                onDependentsChanged(connectionStatus, isEditing, isProcessBackground)
+            }
+
+            addSource(editingStateRepository.isEditing) {
+                isEditing = it
+                onDependentsChanged(connectionStatus, isEditing, isProcessBackground)
+            }
+
+            addSource(isProcessBackgroundLiveData) {
+                isProcessBackground = it
+                onDependentsChanged(connectionStatus, isEditing, isProcessBackground)
+            }
         }
 
-        settingsRepository.getSetting(Settings.FREE_ACTIVE_PLAYBACK_RANGE).observe(this) { activeTrimSetting = it }
-        premiumRepository.isPremium.observe(this) { isPremium = it }
+        trimmerEnabled.distinctUntilChanged().observe(this) {
+            if (it) startTrimmer() else stopTrimmer()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -103,13 +142,12 @@ class SpotifyControllerService : LifecycleService() {
                 acquire()
             }
         }
-
-        pollSpotifyState()
     }
 
-    private fun pollSpotifyState() {
-        lifecycleScope.launch(Dispatchers.Default) {
-            while (isServiceStarted) {
+    private fun startTrimmer() {
+        stopTrimmer()
+        trimmerJob = lifecycleScope.launch(Dispatchers.Default) {
+            while (isActive) {
                 val playerState = spotifyDataRepository.getPlayerState()
                 if (playerState != null) {
                     processPlayerState(playerState)
@@ -119,6 +157,8 @@ class SpotifyControllerService : LifecycleService() {
             }
         }
     }
+
+    private fun stopTrimmer() = trimmerJob?.cancel()
 
     private fun stopService() {
         Timber.v("Stopping controller service")
@@ -144,15 +184,14 @@ class SpotifyControllerService : LifecycleService() {
             skipJob?.run { if (isActive) cancel() }
             processingTrackChange = false
             skippedIntro = false
-            val playbackRange = playbackRangeDao.getOnce(track.uri)
-            currentPlaybackRange = if (isPremium || activeTrimSetting == playbackRange?.trackId) playbackRange else null
+            currentTrim = trimDao.getOnce(track.uri)
         }
 
-        val playbackRange = currentPlaybackRange
+        val trim = currentTrim
 
-        if (processingTrackChange || playbackRange == null) return
+        if (processingTrackChange || trim == null) return
 
-        if (playbackRange.skip) {
+        if (trim.skip) {
             Timber.d("Skipping track")
             processingTrackChange = true
             skipJob = lifecycleScope.launch(Dispatchers.Default) {
@@ -167,13 +206,13 @@ class SpotifyControllerService : LifecycleService() {
             return
         }
 
-        if (playbackRange.start > 0 && !skippedIntro) {
+        if (trim.start > 0 && !skippedIntro) {
             skippedIntro = true
             Timber.d("Skipping intro")
             seekJob = lifecycleScope.launch(Dispatchers.Default) {
                 try {
                     delay(1000)
-                    spotifyDataRepository.seekTo(playbackRange.start)
+                    spotifyDataRepository.seekTo(trim.start)
                 } catch (e: SpotifyDisconnectedException) {
                     Timber.d("Intro skip failed")
                     skippedIntro = false
@@ -182,7 +221,7 @@ class SpotifyControllerService : LifecycleService() {
             return
         }
 
-        if (playbackRange.end < track.duration && playerState.playbackPosition >= playbackRange.end) {
+        if (trim.end < track.duration && playerState.playbackPosition >= trim.end) {
             processingTrackChange = true
             Timber.d("Skipping outro")
             skipJob = lifecycleScope.launch(Dispatchers.Default) {
@@ -218,7 +257,7 @@ class SpotifyControllerService : LifecycleService() {
     private fun createControllerNotificationChannels() {
         createNotificationChannel(NotificationChannel(
                 CONTROLLER_CHANNEL_ID,
-                getString(R.string.controller_channel_name),
+                getString(R.string.trimmer_channel_name),
                 NotificationManager.IMPORTANCE_LOW
         ).apply {
             setShowBadge(false)
@@ -250,7 +289,7 @@ class SpotifyControllerService : LifecycleService() {
         ) else Notification.Builder(this)
 
         builder.setContentIntent(pendingIntent)
-                .setContentTitle(getString(R.string.controller_notification_title))
+                .setContentTitle(getString(R.string.trimmer_notification_title))
                 .setSmallIcon(R.drawable.ic_service_notification)
                 .setOngoing(true)
 

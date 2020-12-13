@@ -8,7 +8,7 @@ import com.spotify.protocol.types.Track
 import java.io.Serializable
 
 @Entity
-data class PlaybackRange(@ColumnInfo(name = "track_id") @PrimaryKey val trackId: String,
+data class Trim(@ColumnInfo(name = "track_id") @PrimaryKey val trackId: String,
                          var start: Long,
                          var end: Long,
                          @ColumnInfo(defaultValue = "0") var skip: Boolean,

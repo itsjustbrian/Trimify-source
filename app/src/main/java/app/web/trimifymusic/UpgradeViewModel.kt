@@ -18,6 +18,7 @@ class UpgradeViewModel @ViewModelInject constructor(
 
     val premiumStatus = premiumRepository.isPremium
     val premiumDetails = premiumRepository.skuDetails
+    val purchasePending = premiumRepository.purchasePending
 
     fun onUpgradeClicked() = viewModelScope.launch {
         premiumRepository.purchase()

@@ -82,11 +82,12 @@
         app:layout_constraintStart_toStartOf="parent">
 
         <Button
-            android:id="@+id/playOnSpotifyButton"
+            android:id="@+id/editOnSpotifyButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/colorAccent"
-            android:text="Play on Spotify"
+            android:text="Edit with Spotify"
+            android:visibility="visible"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -104,10 +105,10 @@
             app:layout_constraintTop_toTopOf="@+id/pausePlayButton" />
 
         <Button
-            android:id="@+id/skipNextButton"
+            android:id="@+id/rewindButton"
             style="@style/Widget.AppTheme.Button.IconButton"
             android:layout_marginStart="16dp"
-            app:icon="@drawable/ic_skip_next_24px"
+            app:icon="@drawable/ic_replay_5_24px"
             app:iconSize="40dp"
             app:layout_constraintBottom_toBottomOf="@+id/pausePlayButton"
             app:layout_constraintStart_toEndOf="@id/pausePlayButton"
@@ -121,7 +122,7 @@
             app:iconTint="@color/pause_play_color"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/seekBar" />
+            app:layout_constraintTop_toBottomOf="@id/playbackSeekSlider" />
 
         <TextView
             android:id="@+id/playbackPositionDisplay"
@@ -130,7 +131,7 @@
             android:layout_marginStart="14dp"
             android:translationY="-12dp"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/seekBar"
+            app:layout_constraintTop_toBottomOf="@id/playbackSeekSlider"
             tools:text="1:23" />
 
         <TextView
@@ -140,11 +141,11 @@
             android:layout_marginEnd="14dp"
             android:translationY="-12dp"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/seekBar"
+            app:layout_constraintTop_toBottomOf="@id/playbackSeekSlider"
             tools:text="5:42" />
 
         <com.google.android.material.slider.Slider
-            android:id="@+id/seekBar"
+            android:id="@+id/playbackSeekSlider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:valueFrom="0"
@@ -186,8 +187,9 @@
 
         <TextView
             android:id="@+id/endTime"
-            android:layout_width="35dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="35dp"
             android:contentDescription="@string/start_time"
             android:textSize="18sp"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -202,7 +204,7 @@
         android:id="@+id/startTimeContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toTopOf="@+id/startEndSeek"
+        app:layout_constraintBottom_toTopOf="@+id/trimRangeSlider"
         app:layout_constraintEnd_toStartOf="@+id/endTimeContainer"
         app:layout_constraintHorizontal_chainStyle="spread_inside">
 
@@ -227,8 +229,9 @@
 
         <TextView
             android:id="@+id/startTime"
-            android:layout_width="35dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="35dp"
             android:contentDescription="@string/start_time"
             android:textSize="18sp"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -240,7 +243,7 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <com.google.android.material.slider.RangeSlider
-        android:id="@+id/startEndSeek"
+        android:id="@+id/trimRangeSlider"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:valueFrom="0"
@@ -255,7 +258,7 @@
         android:id="@+id/liveUpdatesSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Playing on Spotify"
+        android:text="@string/playing_on_spotify"
         android:textSize="14sp"
         app:layout_constraintBottom_toTopOf="@+id/imageView"
         app:layout_constraintHorizontal_chainStyle="spread_inside"
@@ -268,7 +271,7 @@
         android:id="@+id/controllerServiceSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/controller"
+        android:text="@string/trimmer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="1.0"
         app:layout_constraintStart_toEndOf="@+id/liveUpdatesSwitch"

@@ -2,11 +2,7 @@ package app.web.trimifymusic.billingrepo
 
 import android.app.Activity
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.map
+import androidx.lifecycle.*
 import app.web.trimifymusic.billingrepo.localdb.EntitlementDao
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.SkuDetails
@@ -69,15 +65,12 @@ class PremiumRepository @Inject constructor(
 
     val isPremium: LiveData<Boolean> = entitlementDao.get(PREMIUM_SKU).map { it != null }
     val skuDetails = skuDetailsDao.get(PREMIUM_SKU)
+    val purchasePending = billingManager.purchasePending.distinctUntilChanged()
 
     suspend fun purchase() {
         if (activity == null || lifecycleOwner == null) throw Error("Purchase must be called from an Activity context")
         var premiumSku = skuDetails.value
-        if (premiumSku == null) {
-            lifecycleOwner.lifecycleScope.launch {
-                premiumSku = getPremiumSku()
-            }
-        }
+        if (premiumSku == null) premiumSku = getPremiumSku()
         premiumSku?.let { billingManager.purchase(it, activity) }
     }
 }

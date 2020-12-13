@@ -8,7 +8,6 @@ import com.spotify.protocol.client.CallResult
 import com.spotify.protocol.client.PendingResult
 import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.ImageUri
-import com.spotify.protocol.types.PlayerState
 import kotlinx.coroutines.*
 import javax.inject.Inject
 import kotlin.coroutines.resume
@@ -43,6 +42,10 @@ class SpotifyDataRepository @Inject constructor(
 
     suspend fun seekTo(position: Long) {
         return runPlayerCommand { it.playerApi.seekTo(position) }
+    }
+
+    suspend fun seekRelative(relativePosition: Long) {
+        return runPlayerCommand { it.playerApi.seekToRelativePosition(relativePosition) }
     }
 
     private var cachedImage: Pair<ImageUri, Bitmap>? = null
@@ -81,7 +84,8 @@ class SpotifyDataRepository @Inject constructor(
     }
 
     suspend fun getPlayerState() : PlayerState? {
-        return runDataCommand(SpotifyConnection.getConnection(),1000) { it.playerApi.playerState }
+        val state = runDataCommand(SpotifyConnection.getConnection(),1000) { it.playerApi.playerState }
+        return state?.let { PlayerState(it) }
     }
 
     fun getConnectionStatus() : LiveData<ConnectionStatus> {
