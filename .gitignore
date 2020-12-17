@@ -10,3 +10,4 @@
 /spotify-app-remote/build
 /captures
 .externalNativeBuild
+firebase-debug.log
