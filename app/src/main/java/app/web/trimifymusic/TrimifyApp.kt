@@ -8,6 +8,8 @@ import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import timber.log.Timber.DebugTree
 
+const val SUPPORT_EMAIL = "redacted@example.invalid"
+
 @HiltAndroidApp
 class TrimifyApp : Application() {
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/guide"
+        android:icon="@drawable/ic_explore_24px"
+        android:title="@string/guide" />
+    <item
+        android:id="@+id/faq"
+        android:icon="@drawable/ic_question_answer_24px"
+        android:title="@string/faq" />
+    <item
+        android:id="@+id/email"
+        android:icon="@drawable/ic_email_24px"
+        android:title="@string/email_support" />
+    <item
+        android:id="@+id/rate"
+        android:icon="@drawable/ic_rate_review_24px"
+        android:title="@string/rate_the_app" />
+    <item
+        android:id="@+id/acknowledgements"
+        android:icon="@drawable/ic_thumb_up_24px"
+        android:title="@string/acknowledgements" />
+    <item
+        android:id="@+id/privacy"
+        android:icon="@drawable/ic_security_24px"
+        android:title="@string/privacy_policy" />
+    <item
+        android:id="@+id/terms"
+        android:icon="@drawable/ic_article_24px"
+        android:title="@string/terms_of_use" />
+</menu>

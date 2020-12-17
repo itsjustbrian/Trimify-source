@@ -128,11 +128,10 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                             Timber.d(t)
 
                             connectionAttemptInProgress = false
-                            if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException ||
-                                (t is UserNotAuthorizedException && t.message == "AUTHENTICATION_SERVICE_UNAVAILABLE")) {
+                            if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
                                 reconnect()
                                 return
-                            } else if (t is AuthenticationFailedException || t is SpotifyRemoteServiceException) {
+                            } else if (t !is CouldNotFindSpotifyApp && t !is NotLoggedInException && t !is UnsupportedFeatureVersionException) {
                                 val numAttempts = numConnectionAttempts.getAndIncrement()
                                 if (numAttempts < 3) {
                                     reconnect(1000L * (numAttempts + 1))
@@ -140,7 +139,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                                 } else numConnectionAttempts.set(0)
                             }
 
-                            if (t is SpotifyRemoteServiceException) Timber.e(t)
+                            Timber.e(t)
                             deliverError(t)
                         }
                     })

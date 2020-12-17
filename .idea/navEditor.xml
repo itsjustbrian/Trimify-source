@@ -13,6 +13,11 @@
                       <LayoutPositions />
                     </value>
                   </entry>
+                  <entry key="action_global_helpCenterFragment">
+                    <value>
+                      <LayoutPositions />
+                    </value>
+                  </entry>
                   <entry key="action_global_upgradeFragment">
                     <value>
                       <LayoutPositions />
@@ -23,8 +28,8 @@
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="-127" />
-                            <option name="y" value="277" />
+                            <option name="x" value="-275" />
+                            <option name="y" value="292" />
                           </Point>
                         </option>
                         <option name="myPositions">
@@ -35,18 +40,6 @@
                               </value>
                             </entry>
                           </map>
-                        </option>
-                      </LayoutPositions>
-                    </value>
-                  </entry>
-                  <entry key="editSavedTrimFragment">
-                    <value>
-                      <LayoutPositions>
-                        <option name="myPosition">
-                          <Point>
-                            <option name="x" value="524" />
-                            <option name="y" value="-51" />
-                          </Point>
                         </option>
                       </LayoutPositions>
                     </value>
@@ -77,18 +70,18 @@
                       </LayoutPositions>
                     </value>
                   </entry>
-                  <entry key="trimsListFragment">
+                  <entry key="helpCenterFragment">
                     <value>
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="269" />
-                            <option name="y" value="-53" />
+                            <option name="x" value="274" />
+                            <option name="y" value="-401" />
                           </Point>
                         </option>
                         <option name="myPositions">
                           <map>
-                            <entry key="action_trimsListFragment_to_editSavedTrimFragment">
+                            <entry key="action_helpCenterFragment_to_privacyPolicyFragment">
                               <value>
                                 <LayoutPositions />
                               </value>
@@ -98,13 +91,49 @@
                       </LayoutPositions>
                     </value>
                   </entry>
+                  <entry key="privacyPolicyFragment">
+                    <value>
+                      <LayoutPositions>
+                        <option name="myPosition">
+                          <Point>
+                            <option name="x" value="610" />
+                            <option name="y" value="-403" />
+                          </Point>
+                        </option>
+                      </LayoutPositions>
+                    </value>
+                  </entry>
+                  <entry key="scrollingFragment">
+                    <value>
+                      <LayoutPositions>
+                        <option name="myPosition">
+                          <Point>
+                            <option name="x" value="226" />
+                            <option name="y" value="272" />
+                          </Point>
+                        </option>
+                      </LayoutPositions>
+                    </value>
+                  </entry>
+                  <entry key="trimsListFragment">
+                    <value>
+                      <LayoutPositions>
+                        <option name="myPosition">
+                          <Point>
+                            <option name="x" value="281" />
+                            <option name="y" value="-48" />
+                          </Point>
+                        </option>
+                      </LayoutPositions>
+                    </value>
+                  </entry>
                   <entry key="upgradeFragment">
                     <value>
                       <LayoutPositions>
                         <option name="myPosition">
                           <Point>
-                            <option name="x" value="21" />
-                            <option name="y" value="-380" />
+                            <option name="x" value="13" />
+                            <option name="y" value="-398" />
                           </Point>
                         </option>
                       </LayoutPositions>

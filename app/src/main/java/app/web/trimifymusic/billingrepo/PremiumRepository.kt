@@ -1,16 +1,16 @@
 package app.web.trimifymusic.billingrepo
 
 import android.app.Activity
-import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.*
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.distinctUntilChanged
+import androidx.lifecycle.map
 import app.web.trimifymusic.billingrepo.localdb.EntitlementDao
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.SkuDetails
 import javax.inject.Inject
-import app.web.trimifymusic.billingrepo.localdb.CachedSkuDetails
 import app.web.trimifymusic.billingrepo.localdb.SkuDetailsDao
-import dagger.hilt.InstallIn
-import dagger.hilt.android.scopes.ActivityRetainedScoped
 import dagger.hilt.android.scopes.ActivityScoped
 import kotlinx.coroutines.*
 
@@ -63,7 +63,7 @@ class PremiumRepository @Inject constructor(
         return@withContext null
     }
 
-    val isPremium: LiveData<Boolean> = entitlementDao.get(PREMIUM_SKU).map { it != null }
+    val isPremium = entitlementDao.get(PREMIUM_SKU).map { it != null }
     val skuDetails = skuDetailsDao.get(PREMIUM_SKU)
     val purchasePending = billingManager.purchasePending.distinctUntilChanged()
 

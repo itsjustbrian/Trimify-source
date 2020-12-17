@@ -42,13 +42,13 @@ abstract class LocalBillingDb : RoomDatabase() {
 
         private fun buildDatabase(appContext: Context): LocalBillingDb  {
             return Room.databaseBuilder(appContext, LocalBillingDb::class.java, DATABASE_NAME)
-                    .fallbackToDestructiveMigration() // Data is cache, so it is OK to delete
+                    //.fallbackToDestructiveMigration() // Data is cache, so it is OK to delete
                     .build()
         }
 
         private fun prepopulate(db: LocalBillingDb) = CoroutineScope(Dispatchers.IO).launch {
             //db.entitlementsDao().upsert(Entitlement(PREMIUM_SKU))
-            db.entitlementsDao().delete(Entitlement(PREMIUM_SKU))
+            //db.entitlementsDao().delete(Entitlement(PREMIUM_SKU))
         }
     }
 }

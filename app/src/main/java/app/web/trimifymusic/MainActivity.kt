@@ -52,13 +52,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         viewModel.isPremium.observe(this) {
-            upgradeButton.visibility = if (it) View.GONE else View.VISIBLE
-        }
-
-        navController.addOnDestinationChangedListener { _, destination, _ ->
-            if (viewModel.isPremium.value == false) {
-                upgradeButton.visibility = if(destination.id == R.id.upgradeFragment) View.GONE else View.VISIBLE
-            }
+            upgradeButton.visibility =
+                    when {
+                        it -> View.GONE
+                        navController.currentDestination?.id != R.id.upgradeFragment -> View.VISIBLE
+                        else -> View.GONE
+                    }
         }
 
         upgradeButton.setOnClickListener {

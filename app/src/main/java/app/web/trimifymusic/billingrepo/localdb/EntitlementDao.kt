@@ -15,4 +15,7 @@ abstract class EntitlementDao : BaseDao<Entitlement> {
 
     @Query("SELECT * FROM entitlement WHERE sku = :sku LIMIT 1")
     abstract fun get(sku: String): LiveData<Entitlement?>
+
+    @Query("DELETE FROM entitlement")
+    abstract fun deleteAll()
 }

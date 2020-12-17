@@ -213,11 +213,16 @@ class TrimViewModel @ViewModelInject constructor(
             trimRepository.delete(trim)
         else {
             val newTrim = trim.copy(start = start, end = end)
-            if (isPremium.value == false && trimRepository.getOne()?.trackId != trim.trackId) {
+            if (isPremium.value == false && hasDifferentExistingTrim(trim.trackId)) {
                 pendingTrimChange = newTrim
                 withContext(Dispatchers.Main) { showEditConfirmationDialog.value = Event(true) }
             } else trimRepository.upsert(trim)
         }
+    }
+
+    private suspend fun hasDifferentExistingTrim(changedTrimId: String): Boolean {
+        val existingTrim = trimRepository.getOne()
+        return existingTrim != null && existingTrim.trackId != changedTrimId
     }
 
     private fun replaceFreeTrim(trim: Trim) = viewModelScope.launch(Dispatchers.IO) {

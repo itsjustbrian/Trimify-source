@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.lifecycle.*
 import app.web.trimifymusic.billingrepo.localdb.Entitlement
 import app.web.trimifymusic.billingrepo.localdb.EntitlementDao
-import app.web.trimifymusic.billingrepo.localdb.SkuDetailsDao
 import com.android.billingclient.api.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
@@ -53,14 +52,14 @@ class BillingManager @Inject constructor(
     suspend fun queryPurchases(skuType: String = BillingClient.SkuType.INAPP) {
         val queryResult = runBillingTask { billingClient.queryPurchases(skuType) }
         if (queryResult?.responseCode == BillingClient.BillingResponseCode.OK) {
-            queryResult.purchasesList?.let { processPurchases(it) }
+            processPurchases(queryResult.purchasesList)
         }
     }
 
     private val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
-                if (purchases != null) processPurchases(purchases)
+                processPurchases(purchases)
             }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
                 CoroutineScope(Dispatchers.Main).launch { queryPurchases() }
@@ -134,10 +133,12 @@ class BillingManager @Inject constructor(
         }
     }}
 
-    private fun processPurchases(purchases: List<Purchase>) = CoroutineScope(Dispatchers.IO).launch {
-        for (purchase in purchases) {
-            processPurchase(purchase)
-        }
+    private fun processPurchases(purchases: List<Purchase>?) = CoroutineScope(Dispatchers.IO).launch {
+        if (!purchases.isNullOrEmpty()) {
+            for (purchase in purchases) {
+                processPurchase(purchase)
+            }
+        } else entitlementsDao.deleteAll()
     }
 
     private suspend fun processPurchase(purchase: Purchase) {
@@ -146,7 +147,9 @@ class BillingManager @Inject constructor(
                 acknowledgePurchase(purchase)) {
             entitlementsDao.upsert(Entitlement(purchase.sku, purchase.purchaseToken))
             withContext(Dispatchers.Main) { purchasePending.value = false }
-        } else if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+        } else entitlementsDao.delete(Entitlement(purchase.sku))
+
+        if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
             withContext(Dispatchers.Main) { purchasePending.value = true }
         }
     }

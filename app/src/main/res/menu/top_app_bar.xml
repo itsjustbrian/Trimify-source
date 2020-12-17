@@ -4,6 +4,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_global_helpCenterFragment"
+        android:icon="@drawable/ic_help_outline_24px"
+        android:title="@string/help_center"
+        android:contentDescription="@string/navigate_to_help_center"
+        app:showAsAction="ifRoom"
+        android:visible="true"/>
+
+    <item
         android:id="@+id/action_editTrimFragment_to_trimsListFragment"
         android:icon="@drawable/ic_list"
         android:title="@string/trims_list"
