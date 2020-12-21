@@ -18,7 +18,6 @@
         app:exitAnim="@anim/nav_default_exit_anim"
         app:popEnterAnim="@anim/nav_default_pop_enter_anim"
         app:popExitAnim="@anim/nav_default_pop_exit_anim" />
-    <action android:id="@+id/action_global_helpCenterFragment" app:destination="@id/helpCenterFragment"/>
     <fragment
         android:id="@+id/connectionErrorFragment"
         android:name="app.web.trimifymusic.ConnectionErrorFragment"
@@ -66,18 +65,16 @@
             app:popUpToInclusive="true" />
     </fragment>
     <fragment
-        android:id="@+id/helpCenterFragment"
-        android:name="app.web.trimifymusic.HelpCenterFragment"
-        android:label="@string/help_center"
-        tools:layout="@layout/help_center_fragment" >
+        android:id="@+id/settingsFragment"
+        android:name="app.web.trimifymusic.SettingsFragment"
+        android:label="@string/settings" >
         <action
-            android:id="@+id/action_helpCenterFragment_to_privacyPolicyFragment"
-            app:destination="@id/privacyPolicyFragment"
-            app:enterAnim="@anim/fragment_fade_enter" />
+            android:id="@+id/action_settingsFragment_to_trimmerDelaySettingFragment"
+            app:destination="@id/trimmerDelaySettingFragment" />
     </fragment>
+    <action android:id="@+id/action_global_settingsFragment" app:destination="@id/settingsFragment"/>
     <fragment
-        android:id="@+id/privacyPolicyFragment"
-        android:name="app.web.trimifymusic.PrivacyPolicyFragment"
-        android:label="@string/privacy_policy"
-        tools:layout="@layout/privacy_policy_fragment" />
+        android:id="@+id/trimmerDelaySettingFragment"
+        android:name="app.web.trimifymusic.TrimmerDelaySettingFragment"
+        android:label="@string/trimmer_delay" />
 </navigation>

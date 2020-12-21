@@ -69,19 +69,19 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         val trimmerEnabled = MediatorLiveData<Boolean>().apply {
-            fun onDependentsChanged(connectionStatus: ConnectionStatus?, isEditing: Boolean, isProcessBackground: Boolean) {
-                if (connectionStatus == null) return
-                value = connectionStatus.connection != null && (!isEditing || isProcessBackground)
-
-                if (connectionStatus.error != null) updateNotification(createErrorNotification())
-                else updateNotification(createControllerNotification())
-            }
-
             var connectionStatus: ConnectionStatus? = null
             var isEditing = false
             var isProcessBackground = false
+
+            fun onDependentsChanged(connectionStatus: ConnectionStatus?, isEditing: Boolean, isProcessBackground: Boolean) {
+                if (connectionStatus == null) return
+                value = connectionStatus.connection != null && (!isEditing || isProcessBackground)
+            }
+
             addSource(spotifyDataRepository.getConnectionStatus()) {
                 connectionStatus = it
+                if (it.error != null) updateNotification(createErrorNotification())
+                else updateNotification(createControllerNotification())
                 onDependentsChanged(connectionStatus, isEditing, isProcessBackground)
             }
 

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <SwitchPreferenceCompat
+        app:key="controller_enabled"
+        app:title="Enable trimmer"
+        app:summary="Control Spotify using your trims"/>
+
+    <SwitchPreferenceCompat
+        app:key="battery_saver_enabled"
+        app:title="Enable battery saver"
+        app:summary="Reduces background battery usage. May make the trimmer less reliable"/>
+
+    <Preference
+        app:key="trimmer_delay"
+        app:title="Trimmer delay" />
+
+    <PreferenceCategory
+        app:key="help_category"
+        app:title="Help">
+
+        <Preference
+            app:key="guide"
+            app:title="Guide"
+            android:icon="@drawable/ic_explore_24px"/>
+
+        <Preference
+            app:key="faq"
+            app:title="FAQ"
+            android:icon="@drawable/ic_question_answer_24px"/>
+
+        <Preference
+            app:key="email"
+            app:title="Email support"
+            app:summary="Report technical issues or suggest new features"
+            android:icon="@drawable/ic_email_24px"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="about_category"
+        app:title="About">
+
+        <Preference
+            app:key="rate"
+            app:title="Rate the app"
+            app:summary="A 5-star rating helps us a lot!"
+            android:icon="@drawable/ic_rate_review_24px"/>
+
+        <Preference
+            app:key="acknowledgements"
+            app:title="Acknowledgements"
+            android:icon="@drawable/ic_thumb_up_24px"/>
+
+        <Preference
+            app:key="privacy"
+            app:title="Privacy Policy"
+            android:icon="@drawable/ic_open_in_new_24px">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="@string/privacy_policy_url" />
+        </Preference>
+
+        <Preference
+            app:key="terms"
+            app:title="Terms of Service"
+            android:icon="@drawable/ic_open_in_new_24px">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="@string/terms_of_service_url" />
+        </Preference>
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

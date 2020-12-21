@@ -4,10 +4,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/action_global_helpCenterFragment"
+        android:id="@+id/action_global_settingsFragment"
         android:icon="@drawable/ic_help_outline_24px"
-        android:title="@string/help_center"
-        android:contentDescription="@string/navigate_to_help_center"
+        android:title="@string/settings"
+        android:contentDescription="@string/navigate_to_settings"
         app:showAsAction="ifRoom"
         android:visible="true"/>
 

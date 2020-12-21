@@ -12,31 +12,33 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SeekBarPreference
 import com.google.android.material.navigation.NavigationView
+import com.google.firebase.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class HelpCenterFragment : Fragment() {
+class SettingsFragment : PreferenceFragmentCompat() {
 
     lateinit var navController: NavController
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view = inflater.inflate(R.layout.help_center_fragment, container, false)
-        navController = findNavController()
-
-        val navigationView: NavigationView = view.findViewById(R.id.navigation)
-
-        navigationView.setNavigationItemSelectedListener {
-            when (it.itemId) {
-                R.id.email -> composeSupportEmail()
-                R.id.rate -> openStorePage()
-                R.id.privacy -> navigateTo(R.id.action_helpCenterFragment_to_privacyPolicyFragment)
-            }
-            return@setNavigationItemSelectedListener true
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        setPreferencesFromResource(R.xml.preferences, rootKey)
+        val emailPreference: Preference? = findPreference("email")
+        val ratePreference: Preference? = findPreference("rate")
+        val delayPreference: Preference? = findPreference("trimmer_delay")
+        emailPreference?.intent = buildSupportEmailIntent()
+        ratePreference?.setOnPreferenceClickListener {
+            openStorePage()
+            true
         }
-
-        return view
+        delayPreference?.setOnPreferenceClickListener {
+            navigateTo(R.id.action_settingsFragment_to_trimmerDelaySettingFragment)
+            true
+        }
     }
 
     private fun navigateTo(navId: Int) = lifecycleScope.launch(Dispatchers.Main) {
@@ -44,19 +46,11 @@ class HelpCenterFragment : Fragment() {
         navController.navigate(navId)
     }
 
-    private fun composeSupportEmail() {
-        val intent = Intent().apply {
-            type = "text/plain"
-            action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
-            putExtra(Intent.EXTRA_SUBJECT, "App feedback")
-        }
-
-        context?.packageManager?.let {
-            if (intent.resolveActivity(it) != null) {
-                startActivity(intent)
-            }
-        }
+    private fun buildSupportEmailIntent() = Intent().apply {
+        type = "text/plain"
+        action = Intent.ACTION_SEND
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
+        putExtra(Intent.EXTRA_SUBJECT, "App feedback")
     }
 
     private fun openStorePage() {
@@ -73,6 +67,11 @@ class HelpCenterFragment : Fragment() {
         }
     }
 
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+        navController = findNavController()
+        return super.onCreateView(inflater, container, savedInstanceState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setHasOptionsMenu(true)
@@ -80,6 +79,6 @@ class HelpCenterFragment : Fragment() {
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
-        menu.findItem(R.id.action_global_helpCenterFragment).isVisible = false
+        menu.findItem(R.id.action_global_settingsFragment).isVisible = false
     }
 }

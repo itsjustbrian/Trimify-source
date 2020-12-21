@@ -43,7 +43,10 @@ class EditTrimFragment : Fragment() {
         val view = inflater.inflate(R.layout.edit_trim_fragment, container, false)
         val navController = findNavController()
 
-        if (!viewModel.welcomePageShown) navController.navigate(R.id.action_editTrimFragment_to_welcomeFragment)
+        if (!viewModel.welcomePageShown) {
+            navController.navigate(R.id.action_editTrimFragment_to_welcomeFragment)
+            return view
+        } else viewModel.registerSpotifyConnection()
 
         val callback = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
             viewModel.setIsLive(true)
@@ -221,11 +224,6 @@ class EditTrimFragment : Fragment() {
                     .setOnDismissListener { viewModel.onTrimEditDismissed() }
                     .show()
         }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        viewModel.registerSpotifyConnection()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
