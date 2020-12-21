@@ -21,6 +21,7 @@ class NullableSetting<T>(key: Preferences.Key<T>) : Setting<T>(key)
 object Settings {
     val CONTROLLER_ENABLED = NonNullSetting(preferencesKey("controller_enabled"), false)
     val WELCOME_PAGE_SHOWN = NonNullSetting(preferencesKey("welcome_page_shown"), false)
+    val TRIMMER_DELAY = NonNullSetting(preferencesKey("trimmer_delay"), 1000)
 }
 
 @Singleton
@@ -28,7 +29,7 @@ class SettingsRepository @Inject constructor(
         @ApplicationContext private val context: Context
 ) {
     companion object {
-        private const val SETTINGS_STORE = "settings"
+        const val SETTINGS_STORE = "settings"
     }
 
     private val dataStore = context.createDataStore(name = SETTINGS_STORE)
