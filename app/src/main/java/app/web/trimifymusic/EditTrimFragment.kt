@@ -28,7 +28,6 @@ class EditTrimFragment : Fragment() {
 
     private lateinit var pausePlayButton: MaterialButton
     private lateinit var liveUpdatesSwitch: SwitchMaterial
-    private lateinit var controllerServiceSwitch: SwitchMaterial
     private lateinit var incrementStartTimeButton: Button
     private lateinit var decrementStartTimeButton: Button
     private lateinit var incrementEndTimeButton: Button
@@ -54,7 +53,6 @@ class EditTrimFragment : Fragment() {
 
         pausePlayButton = view.findViewById(R.id.pausePlayButton)
         liveUpdatesSwitch = view.findViewById(R.id.liveUpdatesSwitch)
-        controllerServiceSwitch = view.findViewById(R.id.controllerServiceSwitch)
         incrementStartTimeButton = view.findViewById(R.id.incrementStartTimeButton)
         decrementStartTimeButton = view.findViewById(R.id.decrementStartTimeButton)
         incrementEndTimeButton = view.findViewById(R.id.incrementEndTimeButton)
@@ -99,10 +97,6 @@ class EditTrimFragment : Fragment() {
             viewModel.setIsLive((it as SwitchMaterial).isChecked)
         }
 
-        controllerServiceSwitch.setOnClickListener {
-            viewModel.setControllerEnabled((it as SwitchMaterial).isChecked)
-        }
-
         trimRangeSlider.addOnSliderTouchListener(object : RangeSlider.OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: RangeSlider) {}
             override fun onStopTrackingTouch(slider: RangeSlider) {
@@ -129,10 +123,6 @@ class EditTrimFragment : Fragment() {
         trimRangeSlider.setLabelFormatter { value: Float ->
             formatTime(value)
         }
-
-        viewModel.controllerEnabled.observe(viewLifecycleOwner, { enabled ->
-            controllerServiceSwitch.isChecked = enabled
-        })
 
         viewModel.isLive.observe(viewLifecycleOwner, { isLive ->
             callback.isEnabled = !isLive

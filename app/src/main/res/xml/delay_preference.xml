@@ -6,8 +6,8 @@
         app:title="@string/trimmer_delay"
         app:min="0"
         android:max="5000"
-        app:defaultValue="1000"
         app:seekBarIncrement="100"
-        app:updatesContinuously="true" />
+        app:updatesContinuously="true"
+        android:persistent="false"/>
 
 </PreferenceScreen>

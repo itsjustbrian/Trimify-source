@@ -13,35 +13,43 @@ import kotlin.math.floor
 
 class TrimmerDelaySettingFragment : PreferenceFragmentCompat() {
 
+    private val viewModel: SettingsViewModel by activityViewModels()
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.delay_preference, rootKey)
 
         val delayPreference : SeekBarPreference? = findPreference("trimmer_delay")
         delayPreference?.let { it.summary = summaryFromValue(it.value) }
         delayPreference?.setOnPreferenceChangeListener { preference, newValue ->
-            preference.summary = summaryFromValue(Integer.valueOf(newValue.toString()))
+            val delayMs = Integer.valueOf(newValue.toString())
+            viewModel.onTrimDelayChanged(delayMs)
+            preference.summary = summaryFromValue(delayMs)
             true
         }
     }
 
-    companion object {
-        fun summaryFromValue(valueMs: Int): String {
-            val valueSecondsOneDecimalPlace = floor(valueMs / 100F) / 10
-            var formattedValue = "$valueSecondsOneDecimalPlace seconds / "
-            formattedValue += when {
-                valueMs >= 2000 -> {
-                    "Compatible: Works on a wide range of cast devices (e.g. Android TV)"
-                }
-
-                valueMs >= 1000 -> {
-                    "Balanced: Works on most cast devices while keeping the delay small"
-                }
-
-                else -> {
-                    "WARNING: trimmer will not work correctly on most cast devices"
-                }
+    private fun summaryFromValue(valueMs: Int): String {
+        var summary = formatDelayValue(valueMs)
+        summary += when {
+            valueMs >= 2000 -> {
+                "Compatible: Works on a wide range of cast devices (e.g. Android TV)"
             }
-            return formattedValue
+
+            valueMs >= 1000 -> {
+                "Balanced: Works on most cast devices while keeping the delay small"
+            }
+
+            else -> {
+                "WARNING: trimmer will not work correctly on most cast devices"
+            }
+        }
+        return summary
+    }
+
+    companion object {
+        fun formatDelayValue(valueMs: Int): String {
+            val valueSecondsOneDecimalPlace = floor(valueMs / 100F) / 10
+            return "$valueSecondsOneDecimalPlace seconds / "
         }
     }
 
@@ -49,6 +57,12 @@ class TrimmerDelaySettingFragment : PreferenceFragmentCompat() {
         super.onViewCreated(view, savedInstanceState)
 
         listView.setPadding(0, 20, 0, 56)
+
+        viewModel.trimmerDelay.observe(viewLifecycleOwner) {
+            val trimmerDelayPref = findPreference<SeekBarPreference>("trimmer_delay")
+            trimmerDelayPref?.summary = summaryFromValue(it)
+            trimmerDelayPref?.value = it
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

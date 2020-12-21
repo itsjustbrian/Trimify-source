@@ -5,16 +5,18 @@
     <SwitchPreferenceCompat
         app:key="controller_enabled"
         app:title="Enable trimmer"
-        app:summary="Control Spotify using your trims"/>
+        app:summary="Control Spotify using your trims"
+        android:persistent="false"/>
 
     <SwitchPreferenceCompat
         app:key="battery_saver_enabled"
         app:title="Enable battery saver"
-        app:summary="Reduces background battery usage. May make the trimmer less reliable"/>
+        app:summary="Reduces background battery usage. May make the trimmer less reliable"
+        android:persistent="false"/>
 
     <Preference
-        app:key="test_pref"
-        app:title="test pref" />
+        app:key="trimmer_delay"
+        app:title="@string/trimmer_delay" />
 
     <PreferenceCategory
         app:key="help_category"

@@ -15,6 +15,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SeekBarPreference
+import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.navigation.NavigationView
 import com.google.firebase.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -29,16 +30,23 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.preferences, rootKey)
+        val controllerEnabledPreference: SwitchPreferenceCompat? = findPreference("controller_enabled")
         val emailPreference: Preference? = findPreference("email")
         val ratePreference: Preference? = findPreference("rate")
-        //val delayPreference: SeekBarPreference? = findPreference("trimmer_delay")
+        val delayPreference: Preference? = findPreference("trimmer_delay")
         emailPreference?.intent = buildSupportEmailIntent()
         ratePreference?.setOnPreferenceClickListener {
             openStorePage()
             true
         }
-        findPreference<Preference>("test_pref")?.setOnPreferenceClickListener {
+        delayPreference?.setOnPreferenceClickListener {
             navigateTo(R.id.action_settingsFragment_to_trimmerDelaySettingFragment)
+            true
+        }
+        controllerEnabledPreference?.setOnPreferenceClickListener {
+            if (it is SwitchPreferenceCompat) {
+                viewModel.onControllerEnabledChanged(it.isChecked)
+            }
             true
         }
     }
@@ -73,7 +81,18 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val view = super.onCreateView(inflater, container, savedInstanceState)
         navController = findNavController()
         viewModel.trimmerDelay.observe(viewLifecycleOwner) {
-            findPreference<Preference>("test_pref")?.summary = it.toString()
+            var summary = TrimmerDelaySettingFragment.formatDelayValue(it)
+            summary += "Try this setting if you are having problems with cast devices"
+            findPreference<Preference>("trimmer_delay")?.summary = summary
+        }
+
+        viewModel.controllerEnabled.observe(viewLifecycleOwner) {
+            findPreference<SwitchPreferenceCompat>("controller_enabled")?.isChecked = it
+        }
+
+        viewModel.welcomePageShown.observe(viewLifecycleOwner) {
+            findPreference<SwitchPreferenceCompat>("controller_enabled")?.isEnabled = it
+            findPreference<Preference>("trimmer_delay")?.isEnabled = it
         }
 
         return view

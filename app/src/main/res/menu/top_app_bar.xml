@@ -5,7 +5,7 @@
 
     <item
         android:id="@+id/action_global_settingsFragment"
-        android:icon="@drawable/ic_help_outline_24px"
+        android:icon="@drawable/ic_settings_24px"
         android:title="@string/settings"
         android:contentDescription="@string/navigate_to_settings"
         app:showAsAction="ifRoom"
