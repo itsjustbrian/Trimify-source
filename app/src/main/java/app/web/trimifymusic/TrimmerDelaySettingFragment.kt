@@ -1,64 +1,63 @@
 package app.web.trimifymusic
 
 import android.os.Bundle
-import androidx.preference.Preference
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.View
+import androidx.datastore.preferences.createDataStore
+import androidx.fragment.app.activityViewModels
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SeekBarPreference
-import kotlinx.coroutines.delay
+import javax.inject.Inject
+import kotlin.math.floor
 
-class TrimmerDelaySettingFragment : PreferenceFragmentCompat(), Preference.OnPreferenceClickListener {
-
-    //private val sharedPreference = AppPreferences()
-    private val radioPreferencesKeys = listOf("delay_off", "delay_balanced", "delay_compatible", "delay_custom")
-    private var delaySeekPreference: SeekBarPreference? = null
-    private var delayCustomPreference: RadioButtonPreference? = null
+class TrimmerDelaySettingFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.delay_preference, rootKey)
 
-        delayCustomPreference = findPreference("delay_custom")
-        delaySeekPreference = findPreference("delay_custom_value")
-        delayCustomPreference?.summary = " "
-        delaySeekPreference?.setOnPreferenceChangeListener { _, newValue ->
-            val progressMs = Integer.valueOf(newValue.toString())
-            delayCustomPreference?.summary = formatSeekBarValue(progressMs)
+        val delayPreference : SeekBarPreference? = findPreference("trimmer_delay")
+        delayPreference?.let { it.summary = summaryFromValue(it.value) }
+        delayPreference?.setOnPreferenceChangeListener { preference, newValue ->
+            preference.summary = summaryFromValue(Integer.valueOf(newValue.toString()))
             true
         }
-
-        for (key in radioPreferencesKeys) {
-            findPreference<RadioButtonPreference>(key)?.onPreferenceClickListener = this
-        }
-
-        updateCustomDelayPreference()
     }
 
-    private fun updateCheckedRadioButton(radioButtonPreference: RadioButtonPreference) {
-        radioButtonPreference.isChecked = true
-        for (key in radioPreferencesKeys) {
-            if (key != radioButtonPreference.key) {
-                findPreference<RadioButtonPreference>(key)?.isChecked = false
+    companion object {
+        fun summaryFromValue(valueMs: Int): String {
+            val valueSecondsOneDecimalPlace = floor(valueMs / 100F) / 10
+            var formattedValue = "$valueSecondsOneDecimalPlace seconds / "
+            formattedValue += when {
+                valueMs >= 2000 -> {
+                    "Compatible: Works on a wide range of cast devices (e.g. Android TV)"
+                }
+
+                valueMs >= 1000 -> {
+                    "Balanced: Works on most cast devices while keeping the delay small"
+                }
+
+                else -> {
+                    "WARNING: trimmer will not work correctly on most cast devices"
+                }
             }
-        }
-        updateCustomDelayPreference()
-    }
-
-    private fun updateCustomDelayPreference() {
-        delaySeekPreference?.isVisible = delayCustomPreference?.isChecked ?: false
-        delaySeekPreference?.value?.let {
-            delayCustomPreference?.summary = formatSeekBarValue(it)
+            return formattedValue
         }
     }
 
-    private fun updateTrimmerDelayPreference(selectedRadioButtonPreference: RadioButtonPreference) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
 
+        listView.setPadding(0, 20, 0, 56)
     }
 
-    private fun formatSeekBarValue(value: Int): String = "%.1f seconds".format(value / 1000F)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setHasOptionsMenu(true)
+    }
 
-    override fun onPreferenceClick(preference: Preference): Boolean {
-        if (preference is RadioButtonPreference)
-            updateCheckedRadioButton(preference)
-
-        return true
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        super.onCreateOptionsMenu(menu, inflater)
+        menu.findItem(R.id.action_global_settingsFragment).isVisible = false
     }
 }

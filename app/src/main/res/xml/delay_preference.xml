@@ -1,32 +1,13 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <app.web.trimifymusic.RadioButtonPreference
-        app:key="delay_compatible"
-        app:title="Compatible"
-        app:summary="2 seconds / Works on a wide range of cast devices (e.g. Android TV)"
-        android:persistent="false"/>
-
-    <app.web.trimifymusic.RadioButtonPreference
-        app:key="delay_balanced"
-        app:title="Balanced"
-        app:summary="1 second / Works on most cast devices while keeping the delay small" />
-
-    <app.web.trimifymusic.RadioButtonPreference
-        app:key="delay_off"
-        app:title="Off"
-        app:summary="WARNING: trimmer will not work correctly on most cast devices" />
-
-    <app.web.trimifymusic.RadioButtonPreference
-        app:key="delay_custom"
-        app:title="Custom" />
-
     <SeekBarPreference
-        app:key="delay_custom_value"
+        app:key="trimmer_delay"
+        app:title="@string/trimmer_delay"
         app:min="0"
         android:max="5000"
         app:defaultValue="1000"
-        app:updatesContinuously="true"
-        app:seekBarIncrement="100"/>
+        app:seekBarIncrement="100"
+        app:updatesContinuously="true" />
 
 </PreferenceScreen>

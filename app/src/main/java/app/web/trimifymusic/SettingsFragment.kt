@@ -23,19 +23,21 @@ import kotlinx.coroutines.launch
 
 class SettingsFragment : PreferenceFragmentCompat() {
 
+    private val viewModel: SettingsViewModel by activityViewModels()
+
     lateinit var navController: NavController
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.preferences, rootKey)
         val emailPreference: Preference? = findPreference("email")
         val ratePreference: Preference? = findPreference("rate")
-        val delayPreference: Preference? = findPreference("trimmer_delay")
+        //val delayPreference: SeekBarPreference? = findPreference("trimmer_delay")
         emailPreference?.intent = buildSupportEmailIntent()
         ratePreference?.setOnPreferenceClickListener {
             openStorePage()
             true
         }
-        delayPreference?.setOnPreferenceClickListener {
+        findPreference<Preference>("test_pref")?.setOnPreferenceClickListener {
             navigateTo(R.id.action_settingsFragment_to_trimmerDelaySettingFragment)
             true
         }
@@ -68,8 +70,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+        val view = super.onCreateView(inflater, container, savedInstanceState)
         navController = findNavController()
-        return super.onCreateView(inflater, container, savedInstanceState)
+        viewModel.trimmerDelay.observe(viewLifecycleOwner) {
+            findPreference<Preference>("test_pref")?.summary = it.toString()
+        }
+
+        return view
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

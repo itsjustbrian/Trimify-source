@@ -13,8 +13,8 @@
         app:summary="Reduces background battery usage. May make the trimmer less reliable"/>
 
     <Preference
-        app:key="trimmer_delay"
-        app:title="Trimmer delay" />
+        app:key="test_pref"
+        app:title="test pref" />
 
     <PreferenceCategory
         app:key="help_category"
