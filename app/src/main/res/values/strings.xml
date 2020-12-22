@@ -61,4 +61,5 @@
     <string name="terms_of_service_url">https://trimifymusic.web.app/TrimifyTermsofService.html</string>
     <string name="trimmer_delay">Trimmer delay</string>
     <string name="edit_with_spotify">Edit with Spotify</string>
+    <string name="status_standby">Disconnected: Waiting for Spotify to become active</string>
 </resources>
