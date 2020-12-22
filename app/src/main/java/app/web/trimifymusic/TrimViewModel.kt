@@ -287,6 +287,7 @@ class TrimViewModel @ViewModelInject constructor(
     fun onEditOnSpotifyClicked() = currentTrim.value?.let {
         editingStateRepository.setEditingState(true)
         viewModelScope.launch(Dispatchers.IO) {
+            spotifyDataRepository.switchToLocalDevice()
             spotifyDataRepository.play(it.trackId)
             // Little hacky. Giving Spotify some extra time to let us know the track is playing
             delay(1000)

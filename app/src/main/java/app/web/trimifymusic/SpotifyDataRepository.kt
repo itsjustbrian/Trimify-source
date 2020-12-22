@@ -9,10 +9,11 @@ import com.spotify.protocol.client.PendingResult
 import com.spotify.protocol.types.Empty
 import com.spotify.protocol.types.ImageUri
 import kotlinx.coroutines.*
+import timber.log.Timber
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
-private const val SPOTIFY_COMMAND_TIMEOUT: Long = 4000
+private const val SPOTIFY_COMMAND_TIMEOUT: Long = 1000
 
 class SpotifyDataRepository @Inject constructor(
         spotifyPlayerStateSubscription: SpotifyPlayerStateSubscription
@@ -46,6 +47,10 @@ class SpotifyDataRepository @Inject constructor(
 
     suspend fun seekRelative(relativePosition: Long) {
         return runPlayerCommand { it.playerApi.seekToRelativePosition(relativePosition) }
+    }
+
+    suspend fun switchToLocalDevice() {
+        return runPlayerCommand { it.connectApi.connectSwitchToLocalDevice() }
     }
 
     private var cachedImage: Pair<ImageUri, Bitmap>? = null
@@ -93,7 +98,7 @@ class SpotifyDataRepository @Inject constructor(
     }
 
     private suspend fun runPlayerCommand(timeoutMillis: Long = SPOTIFY_COMMAND_TIMEOUT, f: (SpotifyAppRemote) -> CallResult<Empty>) {
-        return withTimeout(timeoutMillis) {
+        withTimeoutOrNull(timeoutMillis) {
             runSpotifyCommand(SpotifyConnection.getConnection(), f)
         }
     }

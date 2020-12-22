@@ -89,8 +89,10 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
                 transitionToConnecting()
 
             // Reset the timer on every active intent
-            if (controllerState is ControllerState.Connected)
-                standbyTask.start()
+            if (controllerState is ControllerState.Connected) {
+                Timber.d("Restarted standby timer")
+                //standbyTask.start()
+            }
         }
     }
 
@@ -106,10 +108,11 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createControllerNotificationChannels()
         startForeground(CONTROLLER_NOTIFICATION_ID, createControllerNotification())
 
-        registerReceiver(spotifyActiveReceiver, spotifyActiveFilter)
+        //registerReceiver(spotifyActiveReceiver, spotifyActiveFilter)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         spotifyDataRepository.getConnectionStatus().observe(this) {
+            Timber.d("Connection status changed: $it")
             if (it is ConnectionStatus.Connected) {
                 if (controllerState is ControllerState.Connecting)
                     transitionToConnected()
@@ -156,17 +159,19 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
 
     override fun onDestroy() {
         super.onDestroy()
-        unregisterReceiver(spotifyActiveReceiver)
+        //unregisterReceiver(spotifyActiveReceiver)
         ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
     }
 
     private fun transitionToStandby() {
+        Timber.d("Transition: Standby")
         controllerState = ControllerState.Standby
         spotifyConnection.deregister(this)
         updateNotification(createControllerNotification(getString(R.string.status_standby)))
     }
 
     private fun transitionToConnecting() {
+        Timber.d("Transition: Connecting")
         controllerState = ControllerState.Connecting
         spotifyConnection.register(this)
         if (spotifyDataRepository.getConnectionStatus().value is ConnectionStatus.Connected)
@@ -174,23 +179,28 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     }
 
     private fun transitionToConnected() {
-        standbyTask.start()
+        Timber.d("Transition: Connected")
+        //standbyTask.start()
         updateNotification(createControllerNotification())
-        if (trimmerEnabled?.value == true) transitionToTrimmerOn()
-        else transitionToTrimmerOff()
+        transitionToTrimmerOn()
     }
 
     private fun transitionToTrimmerOn() {
+        Timber.d("Transition: Trimmer On")
         controllerState = ControllerState.Connected.TrimmerOn
+        updateNotification(createControllerNotification("Connected: Trimmer On"))
         startTrimmer()
     }
 
     private fun transitionToTrimmerOff() {
+        Timber.d("Transition: Trimmer Off")
         controllerState = ControllerState.Connected.TrimmerOff
+        updateNotification(createControllerNotification("Connected: Trimmer Off"))
         stopTrimmer()
     }
 
     private fun transitionToError() {
+        Timber.d("Transition: Error")
         controllerState = ControllerState.Error
         standbyTask.cancel()
         updateNotification(createErrorNotification())
