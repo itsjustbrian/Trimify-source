@@ -1,8 +1,8 @@
 package app.web.trimifymusic.billingrepo
 
 import android.app.Activity
-import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.map
@@ -11,46 +11,23 @@ import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.SkuDetails
 import javax.inject.Inject
 import app.web.trimifymusic.billingrepo.localdb.SkuDetailsDao
-import dagger.hilt.android.scopes.ActivityScoped
 import kotlinx.coroutines.*
+import javax.inject.Singleton
 
-@ActivityScoped
+@Singleton
 class PremiumRepository @Inject constructor(
         private val billingManager: BillingManager,
         entitlementDao: EntitlementDao,
         private val skuDetailsDao: SkuDetailsDao,
-        private val lifecycleOwner: LifecycleOwner? = null,
-        private val activity: Activity? = null
-) : DefaultLifecycleObserver {
+) {
 
     init {
-        lifecycleOwner?.lifecycle?.addObserver(this)
-
-        if (lifecycleOwner != null)
-            billingManager.getConnectionStatus().observe(lifecycleOwner) { connected ->
-                if (connected) lifecycleOwner.lifecycleScope.launch {
-                    getPremiumSku()
-                }
+        val lifecycleOwner = ProcessLifecycleOwner.get()
+        billingManager.getConnectionStatus().observe(lifecycleOwner) { connected ->
+            if (connected) lifecycleOwner.lifecycleScope.launch {
+                getPremiumSku()
             }
-    }
-
-    override fun onCreate(owner: LifecycleOwner) {
-        super.onCreate(owner)
-        owner.lifecycleScope.launch {
-            billingManager.queryPurchases(BillingClient.SkuType.INAPP)
         }
-    }
-
-    override fun onResume(owner: LifecycleOwner) {
-        super.onResume(owner)
-        owner.lifecycleScope.launch {
-            billingManager.queryPurchases(BillingClient.SkuType.INAPP)
-        }
-    }
-
-    override fun onDestroy(owner: LifecycleOwner) {
-        super.onDestroy(owner)
-        billingManager.stop()
     }
 
     private suspend fun getPremiumSku() : SkuDetails? = withContext(Dispatchers.IO) {
@@ -67,8 +44,7 @@ class PremiumRepository @Inject constructor(
     val skuDetails = skuDetailsDao.get(PREMIUM_SKU)
     val purchasePending = billingManager.purchasePending.distinctUntilChanged()
 
-    suspend fun purchase() {
-        if (activity == null || lifecycleOwner == null) throw Error("Purchase must be called from an Activity context")
+    suspend fun purchase(activity: Activity) {
         var premiumSku = skuDetails.value
         if (premiumSku == null) premiumSku = getPremiumSku()
         premiumSku?.let { billingManager.purchase(it, activity) }

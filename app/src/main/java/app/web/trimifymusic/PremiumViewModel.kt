@@ -1,18 +1,15 @@
 package app.web.trimifymusic
 
-import androidx.hilt.lifecycle.ViewModelInject
-import androidx.lifecycle.LiveData
+import android.app.Activity
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import app.web.trimifymusic.billingrepo.PremiumRepository
-import com.android.billingclient.api.SkuDetails
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
-class UpgradeViewModel @ViewModelInject constructor(
+@HiltViewModel
+class PremiumViewModel @Inject constructor(
         private val premiumRepository: PremiumRepository
 ) : ViewModel() {
 
@@ -20,7 +17,7 @@ class UpgradeViewModel @ViewModelInject constructor(
     val premiumDetails = premiumRepository.skuDetails
     val purchasePending = premiumRepository.purchasePending
 
-    fun onUpgradeClicked() = viewModelScope.launch {
-        premiumRepository.purchase()
+    fun onPurchaseClicked(activity: Activity) = viewModelScope.launch {
+        premiumRepository.purchase(activity)
     }
 }

@@ -80,6 +80,10 @@ class TrimRepository @Inject constructor(
         trimDao.delete(trim)
     }
 
+    suspend fun delete(trimIds: List<String>) {
+        trimDao.delete(trimIds)
+    }
+
     suspend fun deleteOne() {
         trimDao.deleteOne()
     }

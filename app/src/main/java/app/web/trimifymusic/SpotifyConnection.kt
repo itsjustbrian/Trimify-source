@@ -115,13 +115,6 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
                             connectionAttemptInProgress = false
                             connectionStatus.value = ConnectionStatus.Connected(spotifyAppRemote)
                             numConnectionAttempts.set(0)
-                            // Reconnect every 30 minutes
-                            CoroutineScope(Dispatchers.Main).launch {
-                                delay(1000 * 60 * 30)
-                                if (connectionStatus.value is ConnectionStatus.Connected) {
-                                    connect(true)
-                                }
-                            }
                         }
 
                         override fun onFailure(t: Throwable) {
@@ -129,6 +122,7 @@ class SpotifyConnection @Inject constructor() : DefaultLifecycleObserver {
 
                             connectionAttemptInProgress = false
                             if (t is SpotifyDisconnectedException || t is SpotifyConnectionTerminatedException) {
+                                Timber.d(t)
                                 reconnect()
                                 return
                             } else if (t !is CouldNotFindSpotifyApp && t !is NotLoggedInException && t !is UnsupportedFeatureVersionException) {

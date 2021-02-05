@@ -11,6 +11,9 @@ import androidx.preference.SeekBarPreference
 import javax.inject.Inject
 import kotlin.math.floor
 
+const val DELAY_COMPATIBLE = 2500
+const val DELAY_BALANCED = 1000
+
 class TrimmerDelaySettingFragment : PreferenceFragmentCompat() {
 
     private val viewModel: SettingsViewModel by activityViewModels()
@@ -31,16 +34,16 @@ class TrimmerDelaySettingFragment : PreferenceFragmentCompat() {
     private fun summaryFromValue(valueMs: Int): String {
         var summary = formatDelayValue(valueMs)
         summary += when {
-            valueMs >= 2000 -> {
-                "Compatible: Works on a wide range of cast devices (e.g. Android TV)"
+            valueMs >= DELAY_COMPATIBLE -> {
+                "Compatible: Intro skips will work on a wide range of cast devices (e.g. Android TV)"
             }
 
-            valueMs >= 1000 -> {
-                "Balanced: Works on most cast devices while keeping the delay small"
+            valueMs >= DELAY_BALANCED -> {
+                "Balanced: Intro skips will work on most cast devices while keeping the delay small"
             }
 
             else -> {
-                "WARNING: trimmer will not work correctly on most cast devices"
+                "WARNING: Intro skips will fail on most cast devices"
             }
         }
         return summary

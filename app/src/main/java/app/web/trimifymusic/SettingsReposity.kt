@@ -1,9 +1,7 @@
 package app.web.trimifymusic
 
 import android.content.Context
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.preferencesKey
+import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.createDataStore
 import androidx.lifecycle.*
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,9 +17,9 @@ class NonNullSetting<T>(key: Preferences.Key<T>, val default: T) : Setting<T>(ke
 class NullableSetting<T>(key: Preferences.Key<T>) : Setting<T>(key)
 
 object Settings {
-    val CONTROLLER_ENABLED = NonNullSetting(preferencesKey("controller_enabled"), false)
-    val WELCOME_PAGE_SHOWN = NonNullSetting(preferencesKey("welcome_page_shown"), false)
-    val TRIMMER_DELAY = NonNullSetting(preferencesKey("trimmer_delay"), 1000)
+    val CONTROLLER_ENABLED = NonNullSetting(booleanPreferencesKey("controller_enabled"), false)
+    val WELCOME_PAGE_SHOWN = NonNullSetting(booleanPreferencesKey("welcome_page_shown"), false)
+    val TRIMMER_DELAY = NonNullSetting(intPreferencesKey("trimmer_delay"), 1000)
 }
 
 @Singleton

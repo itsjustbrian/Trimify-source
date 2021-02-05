@@ -1,5 +1,9 @@
 package app.web.trimifymusic
 
+import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.AnimationDrawable
+import android.graphics.drawable.Drawable
+import android.media.Image
 import android.os.Bundle
 import android.view.*
 import android.view.animation.Animation
@@ -12,8 +16,11 @@ import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.vectordrawable.graphics.drawable.Animatable2Compat
+import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.RangeSlider
@@ -27,7 +34,6 @@ class EditTrimFragment : Fragment() {
     private val viewModel: TrimViewModel by activityViewModels()
 
     private lateinit var pausePlayButton: MaterialButton
-    private lateinit var liveUpdatesSwitch: SwitchMaterial
     private lateinit var incrementStartTimeButton: Button
     private lateinit var decrementStartTimeButton: Button
     private lateinit var incrementEndTimeButton: Button
@@ -37,6 +43,7 @@ class EditTrimFragment : Fragment() {
     private lateinit var endTimeDisplay : TextView
     private lateinit var playbackSeekSlider : Slider
     private lateinit var playbackPositionDisplay : TextView
+    private lateinit var liveBlinkerSwitch: LiveUpdatesCheckbox
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.edit_trim_fragment, container, false)
@@ -52,7 +59,7 @@ class EditTrimFragment : Fragment() {
         }
 
         pausePlayButton = view.findViewById(R.id.pausePlayButton)
-        liveUpdatesSwitch = view.findViewById(R.id.liveUpdatesSwitch)
+        liveBlinkerSwitch = view.findViewById(R.id.liveUpdatesSwitch)
         incrementStartTimeButton = view.findViewById(R.id.incrementStartTimeButton)
         decrementStartTimeButton = view.findViewById(R.id.decrementStartTimeButton)
         incrementEndTimeButton = view.findViewById(R.id.incrementEndTimeButton)
@@ -93,8 +100,8 @@ class EditTrimFragment : Fragment() {
         incrementEndTimeButton.setOnClickListener { viewModel.onIncrementEndTime() }
         decrementEndTimeButton.setOnClickListener { viewModel.onDecrementEndTime() }
 
-        liveUpdatesSwitch.setOnClickListener {
-            viewModel.setIsLive((it as SwitchMaterial).isChecked)
+        liveBlinkerSwitch.setOnClickListener {
+            viewModel.setIsLive((it as CheckBox).isChecked)
         }
 
         trimRangeSlider.addOnSliderTouchListener(object : RangeSlider.OnSliderTouchListener {
@@ -126,7 +133,9 @@ class EditTrimFragment : Fragment() {
 
         viewModel.isLive.observe(viewLifecycleOwner, { isLive ->
             callback.isEnabled = !isLive
-            liveUpdatesSwitch.isChecked = isLive
+            liveBlinkerSwitch.isChecked = isLive
+//            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+//                liveBlinkerSwitch.renderCheckedState()
         })
 
         controlsMotionLayout.progress = if (viewModel.isEditing.value == true) 1F else 0F

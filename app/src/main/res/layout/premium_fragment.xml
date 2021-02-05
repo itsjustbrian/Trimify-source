@@ -110,7 +110,7 @@
         tools:visibility="visible" />
 
     <androidx.constraintlayout.widget.Group
-        android:id="@+id/upgradeGroup"
+        android:id="@+id/premiumGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:constraint_referenced_ids="title, description, price, price_description, purchase_button"

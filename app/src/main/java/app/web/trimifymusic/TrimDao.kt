@@ -23,6 +23,9 @@ abstract class TrimDao : BaseDao<Trim> {
     @Query("SELECT * FROM trim LIMIT 1")
     abstract suspend fun getOne(): Trim?
 
+    @Query("DELETE FROM trim WHERE track_id IN (:trimIds)")
+    abstract suspend fun delete(trimIds: List<String>)
+
     suspend fun deleteOne() {
         getOne()?.let { delete(it) }
     }

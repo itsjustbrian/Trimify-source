@@ -3,29 +3,28 @@ package app.web.trimifymusic
 import android.os.Bundle
 import android.view.*
 import android.widget.Button
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.constraintlayout.widget.Group
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 
-class UpgradeFragment : Fragment() {
+class PremiumFragment : Fragment() {
 
-    private val viewModel: UpgradeViewModel by activityViewModels()
+    private val viewModel: PremiumViewModel by activityViewModels()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view = inflater.inflate(R.layout.upgrade_fragment, container, false)
+        val view = inflater.inflate(R.layout.premium_fragment, container, false)
 
         val navController = findNavController()
 
-        val upgradeButton: Button = view.findViewById(R.id.purchase_button)
-        val upgradeGroup: Group = view.findViewById(R.id.upgradeGroup)
-        val premiumPrice: TextView = view.findViewById(R.id.price)
+        val purchaseButton: Button = view.findViewById(R.id.purchase_button)
+        val premiumGroup: Group = view.findViewById(R.id.premiumGroup)
+        val unlockPrice: TextView = view.findViewById(R.id.price)
         val pendingGroup: Group = view.findViewById(R.id.pendingGroup)
 
-        upgradeButton.setOnClickListener {
-            viewModel.onUpgradeClicked()
+        purchaseButton.setOnClickListener {
+            activity?.let { viewModel.onPurchaseClicked(it) }
         }
 
         viewModel.premiumStatus.observe(viewLifecycleOwner) {
@@ -33,15 +32,15 @@ class UpgradeFragment : Fragment() {
         }
 
         viewModel.premiumDetails.observe(viewLifecycleOwner) {
-            premiumPrice.text = it?.price
+            unlockPrice.text = it?.price
         }
 
         viewModel.purchasePending.observe(viewLifecycleOwner) {
             if (it) {
-                upgradeGroup.visibility = View.INVISIBLE
+                premiumGroup.visibility = View.INVISIBLE
                 pendingGroup.visibility = View.VISIBLE
             } else {
-                upgradeGroup.visibility = View.VISIBLE
+                premiumGroup.visibility = View.VISIBLE
                 pendingGroup.visibility = View.GONE
             }
         }

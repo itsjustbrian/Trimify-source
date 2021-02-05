@@ -4,15 +4,9 @@
 
     <SwitchPreferenceCompat
         app:key="controller_enabled"
-        app:title="Enable trimmer"
-        app:summary="Control Spotify using your trims"
-        android:persistent="false"/>
-
-<!--    <SwitchPreferenceCompat-->
-<!--        app:key="battery_saver_enabled"-->
-<!--        app:title="Enable battery saver"-->
-<!--        app:summary="Reduces background battery usage. May make the trimmer less reliable"-->
-<!--        android:persistent="false"/>-->
+        app:title="Trimmer"
+        app:summary="Allow Trimify to run in the background and control Spotify"
+         />
 
     <Preference
         app:key="trimmer_delay"
@@ -23,14 +17,13 @@
         app:title="Help">
 
         <Preference
-            app:key="guide"
-            app:title="Guide"
-            android:icon="@drawable/ic_explore_24px"/>
-
-        <Preference
             app:key="faq"
             app:title="FAQ"
-            android:icon="@drawable/ic_question_answer_24px"/>
+            android:icon="@drawable/ic_open_in_new_24px">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="@string/faq_url" />
+        </Preference>
 
         <Preference
             app:key="email"
@@ -72,6 +65,11 @@
                 android:action="android.intent.action.VIEW"
                 android:data="@string/terms_of_service_url" />
         </Preference>
+
+        <Preference
+            app:key="version"
+            app:summary="Version \nCopyright 2020 Trimify"
+            android:selectable="false"/>
 
     </PreferenceCategory>
 

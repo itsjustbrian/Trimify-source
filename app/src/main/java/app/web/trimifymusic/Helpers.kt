@@ -35,7 +35,7 @@ fun <T> LiveData<T>.distinctUntilChanged(compare: (old: T, new: T) -> Boolean = 
 
 class TimedTask(private val delayMs: Long,
                 private val scope: CoroutineScope,
-                private val task: suspend () -> Boolean) {
+                private val task: suspend () -> Unit) {
 
     private var job: Job? = null
     val isActive: Boolean
@@ -46,7 +46,7 @@ class TimedTask(private val delayMs: Long,
         job?.cancel()
         job = scope.launch {
             delay(delayMs)
-            if (task()) start()
+            task()
         }
     }
 

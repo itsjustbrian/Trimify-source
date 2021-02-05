@@ -3,20 +3,22 @@ package app.web.trimifymusic
 import android.animation.Animator
 import android.animation.TimeAnimator
 import android.os.Parcelable
-import androidx.hilt.Assisted
-import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
+import androidx.recyclerview.selection.Selection
 import app.web.trimifymusic.billingrepo.PremiumRepository
 import com.spotify.protocol.types.ImageUri
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
+import javax.inject.Inject
 import kotlin.math.floor
 
 private const val SAVED_TRIM_KEY = "trim"
 private const val SAVED_IS_LIVE_KEY = "isLive"
 private const val TRIM_SLIDER_STEP_MS = 1000L
 
-class TrimViewModel @ViewModelInject constructor(
-        @Assisted private val savedStateHandle: SavedStateHandle,
+@HiltViewModel
+class TrimViewModel @Inject constructor(
+        savedStateHandle: SavedStateHandle,
         private val trimRepository: TrimRepository,
         private val spotifyDataRepository: SpotifyDataRepository,
         private val settingsRepository: SettingsRepository,
@@ -170,12 +172,6 @@ class TrimViewModel @ViewModelInject constructor(
                 }
             }
         }
-
-        override fun onInactive() {
-            super.onInactive()
-            playbackPositionAnimator.cancel()
-            pauseJob?.cancel()
-        }
     }
 
     fun onPlaybackSliderStartTrackingTouch() {
@@ -277,6 +273,19 @@ class TrimViewModel @ViewModelInject constructor(
 
     fun onTrimSelected(trim: Trim) {
         setIsLive(false, trim)
+    }
+
+    val trimListSelection = MutableLiveData<Selection<String>?>()
+    fun onTrimListSelectionChanged(selection: Selection<String>?) {
+        trimListSelection.value = selection
+    }
+
+    fun onTrimListSelectionDeleted() {
+        trimListSelection.value?.let {
+            if (!it.isEmpty) viewModelScope.launch(Dispatchers.IO) {
+                trimRepository.delete(it.toList())
+            }
+        }
     }
 
     fun onPlayPauseChanged(isPaused: Boolean) {

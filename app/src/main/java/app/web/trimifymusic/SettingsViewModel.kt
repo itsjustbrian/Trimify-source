@@ -1,17 +1,12 @@
 package app.web.trimifymusic
 
-import android.animation.Animator
-import android.animation.TimeAnimator
-import android.os.Parcelable
-import androidx.hilt.Assisted
-import androidx.hilt.lifecycle.ViewModelInject
 import androidx.lifecycle.*
-import app.web.trimifymusic.billingrepo.PremiumRepository
-import com.spotify.protocol.types.ImageUri
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
-import kotlin.math.floor
+import javax.inject.Inject
 
-class SettingsViewModel @ViewModelInject constructor(
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
         private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 

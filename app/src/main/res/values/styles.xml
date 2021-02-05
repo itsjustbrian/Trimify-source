@@ -7,7 +7,12 @@
         <item name="colorOnPrimary">@color/colorOnPrimary</item>
         <item name="colorOnSurface">@color/colorOnSurface</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorControlNormal">@color/colorPrimary</item>
         <item name="android:statusBarColor">@color/colorPrimaryVariant</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="actionModeStyle">@style/Widget.App.ActionMode</item>
+        <item name="actionModeCloseDrawable">@drawable/ic_close_24px</item>
+        <item name="actionBarTheme">@style/ThemeOverlay.MaterialComponents.Dark.ActionBar</item>
     </style>
 
     <!-- The default font for RecyclerView items is too small. The margin is a simple delimiter between the words. -->
@@ -29,6 +34,29 @@
         <item name="android:layout_width">48dp</item>
         <item name="iconSize">48dp</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+
+    <style name="faq_base">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <style name="faq_question" parent="faq_base">
+        <item name="android:textColor">@color/colorPrimary</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:layout_marginTop">@dimen/standard_spacing</item>
+        <item name="android:layout_marginBottom">@dimen/standard_spacing</item>
+    </style>
+
+    <style name="faq_answer" parent="faq_base">
+        <item name="android:textSize">18sp</item>
+        <item name="android:layout_marginBottom">@dimen/standard_spacing</item>
+    </style>
+
+    <style name="Widget.App.ActionMode" parent="Widget.AppCompat.ActionMode">
+        <item name="titleTextStyle">?attr/textAppearanceHeadline6</item>
+        <item name="subtitleTextStyle">?attr/textAppearanceSubtitle1</item>
+        <item name="background">@color/material_grey_900</item>
     </style>
 
 </resources>

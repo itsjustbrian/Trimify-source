@@ -5,22 +5,18 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.*
-import android.widget.Button
-import android.widget.ProgressBar
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
-import com.google.android.material.navigation.NavigationView
-import com.google.firebase.BuildConfig
+import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
 
 class SettingsFragment : PreferenceFragmentCompat() {
 
@@ -34,6 +30,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val emailPreference: Preference? = findPreference("email")
         val ratePreference: Preference? = findPreference("rate")
         val delayPreference: Preference? = findPreference("trimmer_delay")
+        val acknowledgementsPreference: Preference? = findPreference("acknowledgements")
+        val versionPreference: Preference? = findPreference("version")
+
         emailPreference?.intent = buildSupportEmailIntent()
         ratePreference?.setOnPreferenceClickListener {
             openStorePage()
@@ -49,10 +48,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
             true
         }
+        acknowledgementsPreference?.setOnPreferenceClickListener {
+            startActivity(Intent(context, OssLicensesMenuActivity::class.java))
+            true
+        }
+        versionPreference?.summary = "Version ${BuildConfig.VERSION_NAME}\nCopyright 2020 Trimify"
     }
 
     private fun navigateTo(navId: Int) = lifecycleScope.launch(Dispatchers.Main) {
-        delay(150) // Let button ripple play
+        delay(100) // Let button ripple play
         navController.navigate(navId)
     }
 
@@ -82,7 +86,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         navController = findNavController()
         viewModel.trimmerDelay.observe(viewLifecycleOwner) {
             var summary = TrimmerDelaySettingFragment.formatDelayValue(it)
-            summary += "Try this setting if you are having problems with cast devices"
+            summary += "Try this setting if you are having problems with intro skips on cast devices"
             findPreference<Preference>("trimmer_delay")?.summary = summary
         }
 

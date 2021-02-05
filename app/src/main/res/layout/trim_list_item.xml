@@ -6,9 +6,10 @@
     android:layout_height="wrap_content"
     android:layout_alignWithParentIfMissing="true"
     android:layout_centerVertical="true"
-    android:background="?android:attr/selectableItemBackground">
+    android:background="@drawable/trim_list_item_background">
 
     <androidx.constraintlayout.widget.ConstraintLayout
+        android:background="?android:attr/selectableItemBackground"
         android:id="@+id/constraintLayout2"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

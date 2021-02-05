@@ -3,11 +3,17 @@
 
     <SeekBarPreference
         app:key="trimmer_delay"
-        app:title="@string/trimmer_delay"
         app:min="0"
         android:max="5000"
         app:seekBarIncrement="100"
         app:updatesContinuously="true"
         android:persistent="false"/>
+
+    <PreferenceCategory>
+        <Preference
+            android:selectable="false"
+            app:icon="@drawable/ic_info_outline_24px"
+            app:summary="Trimmer delay is applied whenever a song with a skipped intro starts. The intro skip is only performed after the delay completes, so more of the beginning of the song may play the higher the delay is set. Skipping intros on cast devices such as Android TV can fail without a high enough delay. If not playing on a cast device, no delay is necessary." />
+    </PreferenceCategory>
 
 </PreferenceScreen>

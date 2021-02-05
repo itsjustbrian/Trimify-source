@@ -76,23 +76,13 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     private var trimmerDelay = 1000L
 
     private val standbyTask : TimedTask = TimedTask(1000 * 60 * 30, lifecycleScope) {
-        if (controllerState is ControllerState.Connected) {
-            val playerState = spotifyDataRepository.getPlayerState()
-            if (playerState?.isPaused != false) transitionToStandby()
-            else return@TimedTask true
-        }
-        return@TimedTask false
+        if (controllerState is ControllerState.Connected) transitionToStandby()
     }
+
     inner class SpotifyActiveBroadcastReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (controllerState is ControllerState.Standby)
                 transitionToConnecting()
-
-            // Reset the timer on every active intent
-            if (controllerState is ControllerState.Connected) {
-                Timber.d("Restarted standby timer")
-                //standbyTask.start()
-            }
         }
     }
 
@@ -108,7 +98,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createControllerNotificationChannels()
         startForeground(CONTROLLER_NOTIFICATION_ID, createControllerNotification())
 
-        //registerReceiver(spotifyActiveReceiver, spotifyActiveFilter)
+        registerReceiver(spotifyActiveReceiver, spotifyActiveFilter)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         spotifyDataRepository.getConnectionStatus().observe(this) {
@@ -159,7 +149,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
 
     override fun onDestroy() {
         super.onDestroy()
-        //unregisterReceiver(spotifyActiveReceiver)
+        unregisterReceiver(spotifyActiveReceiver)
         ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
     }
 
@@ -180,7 +170,6 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
 
     private fun transitionToConnected() {
         Timber.d("Transition: Connected")
-        //standbyTask.start()
         updateNotification(createControllerNotification())
         transitionToTrimmerOn()
     }
@@ -188,14 +177,14 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     private fun transitionToTrimmerOn() {
         Timber.d("Transition: Trimmer On")
         controllerState = ControllerState.Connected.TrimmerOn
-        updateNotification(createControllerNotification("Connected: Trimmer On"))
+        //if (BuildConfig.DEBUG) updateNotification(createControllerNotification("Connected: Trimmer On"))
         startTrimmer()
     }
 
     private fun transitionToTrimmerOff() {
         Timber.d("Transition: Trimmer Off")
         controllerState = ControllerState.Connected.TrimmerOff
-        updateNotification(createControllerNotification("Connected: Trimmer Off"))
+        //if (BuildConfig.DEBUG) updateNotification(createControllerNotification("Connected: Trimmer Off"))
         stopTrimmer()
     }
 
@@ -212,6 +201,10 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
             while (isActive) {
                 val playerState = spotifyDataRepository.getPlayerState()
                 if (playerState != null) {
+
+                    if (playerState.isPaused && !standbyTask.isActive) standbyTask.start()
+                    if (!playerState.isPaused && standbyTask.isActive) standbyTask.cancel()
+
                     processPlayerState(playerState)
                     lastPlayerState = playerState
                 }
@@ -260,6 +253,10 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
                 try {
                     delay(trimmerDelay)
                     spotifyDataRepository.seekTo(trim.start)
+                    if (trimmerDelay >= DELAY_COMPATIBLE) {
+                        spotifyDataRepository.pause()
+                        spotifyDataRepository.resume()
+                    }
                 } catch (e: SpotifyDisconnectedException) {
                     Timber.d("Intro skip failed")
                     skippedIntro = false
@@ -338,6 +335,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     private fun createControllerNotification(contentText: String = getString(R.string.status_connected)): Notification {
         val builder = getNotificationBuilder(CONTROLLER_CHANNEL_ID)
 
+        @Suppress("DEPRECATION")
         return builder
                 .setContentText(contentText)
                 .setPriority(Notification.PRIORITY_LOW) // for under android 26 compatibility
@@ -347,6 +345,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     private fun createErrorNotification(): Notification {
         val builder = getNotificationBuilder(CONNECTION_ERRORS_CHANNEL_ID)
 
+        @Suppress("DEPRECATION")
         return builder
                 .setContentText(getString(R.string.status_error))
                 .setPriority(Notification.PRIORITY_HIGH) // for under android 26 compatibility
@@ -383,7 +382,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
             PendingIntent.getActivity(this, 0, notificationIntent, 0)
         }
 
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(
+        @Suppress("DEPRECATION") val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(
                 this,
                 channelId
         ) else Notification.Builder(this)
