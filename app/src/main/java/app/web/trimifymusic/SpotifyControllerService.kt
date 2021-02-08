@@ -389,7 +389,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
 
         builder.setContentIntent(pendingIntent)
                 .setContentTitle(getString(R.string.trimmer_notification_title))
-                .setSmallIcon(R.drawable.ic_service_notification)
+                .setSmallIcon(R.drawable.ic_trimmify_logo)
                 .setOngoing(true)
 
         return builder

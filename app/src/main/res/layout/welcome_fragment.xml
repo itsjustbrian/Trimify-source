@@ -6,22 +6,47 @@
     android:layout_height="match_parent"
     android:layout_margin="@dimen/standard_spacing">
 
-    <TextView
-        android:id="@+id/welcomeTitle"
+    <Button
+        android:id="@+id/connect_button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/welcome_title"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Headline3"
-        android:textColor="@color/colorPrimary"
-        android:textSize="30sp"
-        app:layout_constraintBottom_toTopOf="@+id/errorMessage"
+        android:layout_marginTop="32dp"
+        android:backgroundTint="@color/colorAccent"
+        android:text="@string/connect_to_spotify"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/errorMessage" />
+
+    <ImageView
+        android:id="@+id/logo"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginEnd="64dp"
+        android:layout_marginStart="64dp"
+        android:contentDescription="@string/trimify_logo"
+        app:layout_constraintBottom_toTopOf="@+id/welcomeTitle"
+        app:layout_constraintDimensionRatio="h,1:1"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.9"
+        app:layout_constraintVertical_bias="0.3"
         app:layout_constraintVertical_chainStyle="packed"
-        tools:text="Welcome!" />
+        app:srcCompat="@drawable/ic_trimify_store_logo_no_background_optimized" />
+
+    <ProgressBar
+        android:id="@+id/connectionProgress"
+        style="?android:attr/progressBarStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="invisible"
+        app:layout_constraintBottom_toBottomOf="@id/connect_button"
+        app:layout_constraintEnd_toEndOf="@id/connect_button"
+        app:layout_constraintStart_toStartOf="@id/connect_button"
+        app:layout_constraintTop_toTopOf="@id/connect_button"
+        tools:visibility="invisible" />
 
     <TextView
         android:id="@+id/errorMessage"
@@ -38,29 +63,19 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/welcomeTitle" />
 
-    <Button
-        android:id="@+id/connect_button"
-        android:text="@string/connect_to_spotify"
-        android:backgroundTint="@color/colorAccent"
+    <TextView
+        android:id="@+id/welcomeTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:text="@string/welcome_title"
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Headline3"
+        android:textColor="@color/colorPrimary"
+        android:textSize="30sp"
+        app:layout_constraintBottom_toTopOf="@+id/errorMessage"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/errorMessage" />
-
-    <ProgressBar
-        android:id="@+id/connectionProgress"
-        style="?android:attr/progressBarStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:visibility="invisible"
-        app:layout_constraintBottom_toBottomOf="@id/connect_button"
-        app:layout_constraintEnd_toEndOf="@id/connect_button"
-        app:layout_constraintStart_toStartOf="@id/connect_button"
-        app:layout_constraintTop_toTopOf="@id/connect_button"
-        tools:visibility="invisible" />
+        app:layout_constraintTop_toBottomOf="@+id/logo"
+        tools:text="Welcome!" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

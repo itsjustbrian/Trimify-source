@@ -13,16 +13,7 @@ const val SUPPORT_EMAIL = "redacted@example.invalid"
 @HiltAndroidApp
 class TrimifyApp : Application() {
 
-    companion object {
-        private lateinit var context: Context
-
-        fun getContext(): Context {
-            return context.applicationContext
-        }
-    }
-
     override fun onCreate() {
-        context = this
         super.onCreate()
         if (BuildConfig.DEBUG) Timber.plant(DebugTree())
         else Timber.plant(CrashReportingTree())

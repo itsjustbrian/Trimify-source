@@ -36,49 +36,35 @@
         android:id="@+id/title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="32dp"
         android:text="@string/premium_title"
         android:textAlignment="center"
         android:textAllCaps="false"
         android:textAppearance="@style/TextAppearance.MaterialComponents.Headline4"
         android:textColor="@color/design_default_color_on_primary"
-        app:layout_constraintBottom_toTopOf="@+id/description"
+        app:layout_constraintBottom_toTopOf="@+id/free_col_title"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed" />
 
     <TextView
-        android:id="@+id/description"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:lineSpacingExtra="8sp"
-        android:text="@string/premium_description"
-        android:textAlignment="center"
-        android:textSize="18sp"
-        app:layout_constraintBottom_toTopOf="@+id/price"
-        app:layout_constraintEnd_toEndOf="@+id/title"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toStartOf="@+id/title"
-        app:layout_constraintTop_toBottomOf="@+id/title" />
-
-    <TextView
         android:id="@+id/price"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/standard_spacing"
+        android:layout_marginTop="24dp"
         android:text="@string/premium_price"
         android:textAppearance="@style/TextAppearance.MaterialComponents.Headline4"
         android:textColor="@color/design_default_color_on_primary"
         android:textStyle="bold"
         app:layout_constraintBottom_toTopOf="@+id/purchase_button"
-        app:layout_constraintEnd_toEndOf="@+id/description"
         app:layout_constraintEnd_toStartOf="@+id/price_description"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintHorizontal_chainStyle="packed"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/description"
-        tools:text="$2.00" />
+        app:layout_constraintTop_toBottomOf="@+id/free_col_description"
+        app:layout_constraintVertical_bias="0.24000001"
+        tools:text="$1.99" />
 
     <TextView
         android:id="@+id/price_description"
@@ -109,11 +95,84 @@
         app:layout_constraintTop_toBottomOf="@+id/pendingProgress"
         tools:visibility="visible" />
 
+    <TextView
+        android:id="@+id/free_col_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/trimify_free"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toTopOf="@+id/free_col_divider"
+        app:layout_constraintEnd_toEndOf="@+id/free_col_divider"
+        app:layout_constraintStart_toStartOf="@+id/free_col_divider"
+        app:layout_constraintTop_toBottomOf="@+id/title" />
+
+    <TextView
+        android:id="@+id/free_col_description"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/num_trims"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toTopOf="@+id/price"
+        app:layout_constraintEnd_toEndOf="@+id/free_col_divider"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toStartOf="@+id/free_col_divider"
+        app:layout_constraintTop_toBottomOf="@+id/free_col_divider" />
+
+    <TextView
+        android:id="@+id/premium_col_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/trimify_premium"
+        android:textAppearance="@style/TextAppearance.AppCompat.Body2"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toTopOf="@+id/premium_col_divider"
+        app:layout_constraintEnd_toEndOf="@+id/premium_col_divider"
+        app:layout_constraintStart_toStartOf="@+id/premium_col_divider" />
+
+    <TextView
+        android:id="@+id/premium_col_description"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/unlimited_trims"
+        android:textAppearance="@style/TextAppearance.AppCompat.Body2"
+        android:textSize="18sp"
+        app:layout_constraintEnd_toEndOf="@+id/premium_col_divider"
+        app:layout_constraintStart_toStartOf="@+id/premium_col_divider"
+        app:layout_constraintTop_toBottomOf="@+id/premium_col_divider" />
+
+    <View
+        android:id="@+id/free_col_divider"
+        style="@style/Divider"
+        android:layout_width="160dp"
+        app:layout_constraintBottom_toTopOf="@+id/free_col_description"
+        app:layout_constraintEnd_toStartOf="@+id/premium_col_divider"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintHorizontal_chainStyle="spread"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/free_col_title" />
+
+    <View
+        android:id="@+id/premium_col_divider"
+        style="@style/Divider"
+        android:layout_width="160dp"
+        app:layout_constraintBottom_toBottomOf="@+id/free_col_divider"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toEndOf="@+id/free_col_divider"
+        app:layout_constraintTop_toTopOf="@+id/free_col_divider" />
+
     <androidx.constraintlayout.widget.Group
         android:id="@+id/premiumGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:constraint_referenced_ids="title, description, price, price_description, purchase_button"
+        app:constraint_referenced_ids="title,
+        free_col_title, free_col_divider, free_col_description,
+        premium_col_title, premium_col_divider, premium_col_description,
+         price, price_description, purchase_button"
         tools:visibility="visible" />
 
     <androidx.constraintlayout.widget.Group
@@ -123,5 +182,6 @@
         android:visibility="gone"
         app:constraint_referenced_ids="purchasePendingText, pendingProgress"
         tools:visibility="gone" />
+
 
 </androidx.constraintlayout.widget.ConstraintLayout>

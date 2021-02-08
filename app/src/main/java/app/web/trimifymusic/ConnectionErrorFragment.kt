@@ -27,7 +27,7 @@ class ConnectionErrorFragment : Fragment() {
         val reconnectProgress: ProgressBar = view.findViewById(R.id.reconnectProgress)
 
         reconnectButton.setOnClickListener {
-            viewModel.forceConnect()
+            context?.let { viewModel.forceConnect(it) }
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {

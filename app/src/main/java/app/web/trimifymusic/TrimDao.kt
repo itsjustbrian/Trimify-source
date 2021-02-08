@@ -20,13 +20,9 @@ abstract class TrimDao : BaseDao<Trim> {
     @Query("SELECT COUNT(track_id) FROM trim")
     abstract suspend fun count(): Int
 
-    @Query("SELECT * FROM trim LIMIT 1")
-    abstract suspend fun getOne(): Trim?
+    @Query("SELECT COUNT(track_id) FROM trim")
+    abstract fun liveCount(): LiveData<Int>
 
     @Query("DELETE FROM trim WHERE track_id IN (:trimIds)")
     abstract suspend fun delete(trimIds: List<String>)
-
-    suspend fun deleteOne() {
-        getOne()?.let { delete(it) }
-    }
 }

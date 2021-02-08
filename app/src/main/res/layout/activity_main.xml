@@ -22,13 +22,13 @@
             app:title="@string/app_name">
 
             <Button
-                android:id="@+id/unlock_button"
+                android:id="@+id/premiumButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginEnd="@dimen/standard_spacing"
                 android:backgroundTint="?colorPrimaryVariant"
-                android:text="@string/unlock"
+                android:text="@string/get_premium"
                 android:textAllCaps="true"
                 android:textColor="?colorAccent"
                 android:visibility="gone"

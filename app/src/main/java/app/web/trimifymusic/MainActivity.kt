@@ -34,11 +34,10 @@ class MainActivity : AppCompatActivity() {
     private val navController: NavController
         get() = findNavController(R.id.nav_host_fragment)
 
-    val actionModeCallback = object : ActionMode.Callback {
+    private val actionModeCallback = object : ActionMode.Callback {
         override fun onActionItemClicked(mode: ActionMode?, item: MenuItem?): Boolean {
             return when (item?.itemId) {
                 R.id.delete -> {
-                    //viewModel.onTrimListSelectionDeleted()
                     showDeletionConfirmationDialog()
                     true
                 }
@@ -59,15 +58,12 @@ class MainActivity : AppCompatActivity() {
         val numTrims = viewModel.trimListSelection.value?.count()
         val delete = resources.getString(R.string.delete)
         val trims = resources.getString(if (numTrims == 1) R.string.trim else R.string.trims).toLowerCase(Locale.ROOT)
-        val message = resources.getString(
-                if (numTrims == 1) R.string.trim_selection_delete_confirmation_dialog_message_singular
-                else R.string.trim_selection_delete_confirmation_dialog_message_plural
-        )
+        val message = resources.getString(R.string.trim_selection_delete_confirmation_dialog_message)
         MaterialAlertDialogBuilder(this)
                 .setTitle("$delete $numTrims $trims?")
                 .setMessage(message)
                 .setNeutralButton(resources.getString(R.string.cancel)) { _, _ -> }
-                .setPositiveButton(resources.getString(R.string.accept)) { _, _ ->
+                .setPositiveButton(resources.getString(R.string.ok)) { _, _ ->
                     viewModel.onTrimListSelectionDeleted()
                 }
                 .show()
@@ -80,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
         val toolbar = findViewById<Toolbar>(R.id.topAppBar)
-        val unlockButton = findViewById<View>(R.id.unlock_button)
+        val premiumButton = findViewById<View>(R.id.premiumButton)
 
         val appBarConfiguration = AppBarConfiguration(setOf(navController.graph.startDestination,
                 R.id.welcomeFragment,
@@ -98,12 +94,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         viewModel.isPremium.observe(this) {
-            unlockButton.visibility =
-                    when {
-                        it -> View.GONE
-                        navController.currentDestination?.id != R.id.premiumFragment -> View.VISIBLE
-                        else -> View.GONE
-                    }
+            premiumButton.visibility = if (it) View.GONE else View.VISIBLE
+        }
+
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            if (viewModel.isPremium.value == false) {
+                premiumButton.visibility =
+                        if (destination.id == R.id.premiumFragment) View.GONE
+                        else View.VISIBLE
+            }
+        }
+
+        premiumButton.setOnClickListener {
+            lifecycleScope.launch {
+                delay(150) // Let the button animation play
+                navController.navigate(R.id.action_global_premiumFragment)
+            }
         }
 
         viewModel.trimListSelection.observe(this) {
@@ -113,13 +119,6 @@ class MainActivity : AppCompatActivity() {
             } else {
                 actionMode?.finish()
                 actionMode = null
-            }
-        }
-
-        unlockButton.setOnClickListener {
-            lifecycleScope.launch {
-                delay(150) // Let the button animation play
-                navController.navigate(R.id.action_global_premiumFragment)
             }
         }
 

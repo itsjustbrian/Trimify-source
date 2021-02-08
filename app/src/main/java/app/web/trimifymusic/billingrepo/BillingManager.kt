@@ -3,6 +3,7 @@ package app.web.trimifymusic.billingrepo
 import android.app.Activity
 import android.content.Context
 import androidx.lifecycle.*
+import app.web.trimifymusic.BuildConfig
 import app.web.trimifymusic.billingrepo.localdb.Entitlement
 import app.web.trimifymusic.billingrepo.localdb.EntitlementDao
 import com.android.billingclient.api.*
@@ -138,7 +139,7 @@ class BillingManager @Inject constructor(
             for (purchase in purchases) {
                 processPurchase(purchase)
             }
-        } else entitlementsDao.deleteAll()
+        } else if (!BuildConfig.DEBUG) entitlementsDao.deleteAll()
     }
 
     private suspend fun processPurchase(purchase: Purchase) {
@@ -147,7 +148,7 @@ class BillingManager @Inject constructor(
                 acknowledgePurchase(purchase)) {
             entitlementsDao.upsert(Entitlement(purchase.sku, purchase.purchaseToken))
             withContext(Dispatchers.Main) { purchasePending.value = false }
-        } else entitlementsDao.delete(Entitlement(purchase.sku))
+        } else if (BuildConfig.DEBUG) entitlementsDao.delete(Entitlement(purchase.sku))
 
         if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
             withContext(Dispatchers.Main) { purchasePending.value = true }

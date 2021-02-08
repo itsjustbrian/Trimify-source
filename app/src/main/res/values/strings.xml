@@ -5,7 +5,6 @@
     <string name="live_from_spotify">Live from Spotify</string>
     <string name="controller">Controller</string>
     <string name="trimmer">Trimmer</string>
-    <string name="unlock">Unlock</string>
     <string name="trims">Trims</string>
     <string name="trim">Trim</string>
     <string name="trims_list">Trims list</string>
@@ -38,17 +37,16 @@
     <string name="skip">Skip</string>
     <string name="skipped">Skipped</string>
     <string name="playing_on_spotify">Playing on Spotify</string>
-    <string name="premium_title">Unlock unlimited trims</string>
-    <string name="premium_description">In the free version of Trimify, you can save one trim to try things out. With premium, you can have as many as you want</string>
+    <string name="get_premium">Get premium</string>
+    <string name="premium_title">Unlock unlimited trims with premium</string>
     <string name="premium_price">$1.99</string>
     <string name="one_time_purchase">/ one time purchase</string>
     <string name="buy_now">Buy now</string>
-    <string name="trim_edit_confirmation_dialog_title">Replace trim?</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
-    <string name="trim_edit_confirmation_dialog_message">Trimming this track will replace your current free trim. You can unlock unlimited free trims at any time by getting premium</string>
-    <string name="trim_selection_delete_confirmation_dialog_message_plural">This will permanently delete these trims from your collection</string>
-    <string name="trim_selection_delete_confirmation_dialog_message_singular">This will permanently delete this trim from your collection</string>
+    <string name="trim_edit_blocked_dialog_title">Out of free trims</string>
+    <string name="trim_edit_blocked_dialog_message">You have already saved your 3 free trims. To trim this song, you can delete another trim(s) to make space, or unlock unlimited free trims at any time by getting premium</string>
+    <string name="trim_selection_delete_confirmation_dialog_message">This is permanent and cannot be undone, but you can always recreate any trims you delete.</string>
     <string name="accept">accept</string>
     <string name="no_trims_title">No trims yet</string>
     <string name="no_trims_message">Trims you save will show up here</string>
@@ -71,8 +69,14 @@
     <string name="trimmer_delay">Trimmer delay</string>
     <string name="edit_with_spotify">Edit with Spotify</string>
     <string name="status_standby">Disconnected: waiting for Spotify to become active</string>
-
-    <string name="privacy_policy_url">https://trimifymusic.web.app/TrimifyPrivacyPolicy.html</string>
-    <string name="terms_of_service_url">https://trimifymusic.web.app/TrimifyTermsofService.html</string>
-    <string name="faq_url">https://trimifymusic.web.app/faq.html</string>
+    <string name="privacy_policy_url">https://trimifymusic.web.app/privacypolicy</string>
+    <string name="terms_of_service_url">https://trimifymusic.web.app/termsofservice</string>
+    <string name="faq_url">https://trimifymusic.web.app/faq</string>
+    <string name="trimify_free">Trimify Free</string>
+    <string name="num_trims">3 trims</string>
+    <string name="trimify_premium">Trimify Premium</string>
+    <string name="unlimited_trims">Unlimited trims</string>
+    <string name="play_something_on_spotify_to_edit_it_here">Play something on Spotify to edit it here</string>
+    <string name="free_trims_saved">%1$d / %2$d free trims saved</string>
+    <string name="trimify_logo">Trimify logo</string>
 </resources>

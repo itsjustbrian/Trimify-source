@@ -41,7 +41,7 @@
     <fragment
         android:id="@+id/premiumFragment"
         android:name="app.web.trimifymusic.PremiumFragment"
-        android:label="@string/unlock"
+        android:label="@string/get_premium"
         tools:layout="@layout/premium_fragment" />
     <fragment
         android:id="@+id/editTrimFragment"
@@ -65,10 +65,18 @@
             android:id="@+id/action_settingsFragment_to_trimmerDelaySettingFragment"
             app:destination="@id/trimmerDelaySettingFragment" />
     </fragment>
-    <action android:id="@+id/action_global_settingsFragment" app:destination="@id/settingsFragment"/>
+    <action
+        android:id="@+id/action_global_settingsFragment"
+        app:destination="@id/settingsFragment" />
     <fragment
         android:id="@+id/trimmerDelaySettingFragment"
         android:name="app.web.trimifymusic.TrimmerDelaySettingFragment"
         android:label="@string/trimmer_delay" />
-    <action android:id="@+id/action_global_premiumFragment" app:destination="@id/premiumFragment"/>
+    <action
+        android:id="@+id/action_global_premiumFragment"
+        app:destination="@id/premiumFragment"
+        app:enterAnim="@anim/fragment_fade_enter"
+        app:exitAnim="@anim/fragment_fade_exit"
+        app:popEnterAnim="@anim/fragment_fade_enter"
+        app:popExitAnim="@anim/fragment_fade_exit" />
 </navigation>

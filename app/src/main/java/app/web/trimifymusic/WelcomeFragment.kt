@@ -23,7 +23,7 @@ class WelcomeFragment : Fragment() {
         val connectionProgress: ProgressBar = view.findViewById(R.id.connectionProgress)
 
         connectButton.setOnClickListener {
-            viewModel.forceConnect()
+            context?.let { viewModel.forceConnect(it) }
         }
 
         viewModel.getConnectionStatus().observe(viewLifecycleOwner) {

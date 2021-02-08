@@ -64,12 +64,16 @@ class TrimRepository @Inject constructor(
         return trimDao.get(id)
     }
 
-    suspend fun getOne(): Trim? {
-        return trimDao.getOne()
+    suspend fun getOnce(id: String) : Trim? {
+        return trimDao.getOnce(id)
     }
 
     suspend fun count() : Int {
         return trimDao.count()
+    }
+
+    fun liveCount() : LiveData<Int> {
+        return trimDao.liveCount()
     }
 
     fun upsert(trim: Trim) {
@@ -82,9 +86,5 @@ class TrimRepository @Inject constructor(
 
     suspend fun delete(trimIds: List<String>) {
         trimDao.delete(trimIds)
-    }
-
-    suspend fun deleteOne() {
-        trimDao.deleteOne()
     }
 }

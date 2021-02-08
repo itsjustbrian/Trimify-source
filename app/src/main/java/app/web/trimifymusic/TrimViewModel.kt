@@ -2,6 +2,7 @@ package app.web.trimifymusic
 
 import android.animation.Animator
 import android.animation.TimeAnimator
+import android.content.Context
 import android.os.Parcelable
 import androidx.lifecycle.*
 import androidx.recyclerview.selection.Selection
@@ -14,7 +15,8 @@ import kotlin.math.floor
 
 private const val SAVED_TRIM_KEY = "trim"
 private const val SAVED_IS_LIVE_KEY = "isLive"
-private const val TRIM_SLIDER_STEP_MS = 1000L
+const val TRIM_SLIDER_STEP_MS = 1000L
+const val MAX_FREE_TRIMS = 3
 
 @HiltViewModel
 class TrimViewModel @Inject constructor(
@@ -29,6 +31,7 @@ class TrimViewModel @Inject constructor(
 
     var trimListState: Parcelable? = null
     val allTrims = trimRepository.allTrims
+    val trimCount = trimRepository.liveCount()
     val isPremium = premiumRepository.isPremium
 
     val playerView = MutableLiveData<PlayerStateView>()
@@ -194,8 +197,6 @@ class TrimViewModel @Inject constructor(
         isLive.removeObserver(dummyObserver)
     }
 
-    val showEditConfirmationDialog = MutableLiveData<Event<Boolean>>()
-    private var pendingTrimChange: Trim? = null
     private fun onTrimChanged(trim: Trim) = viewModelScope.launch(Dispatchers.IO) {
         var start = trim.start
         var end = trim.end
@@ -208,28 +209,8 @@ class TrimViewModel @Inject constructor(
         if (start == 0L && end == trim.duration && !trim.skip)
             trimRepository.delete(trim)
         else {
-            val newTrim = trim.copy(start = start, end = end)
-            if (isPremium.value == false && hasDifferentExistingTrim(trim.trackId)) {
-                pendingTrimChange = newTrim
-                withContext(Dispatchers.Main) { showEditConfirmationDialog.value = Event(true) }
-            } else trimRepository.upsert(trim)
+            trimRepository.upsert(trim)
         }
-    }
-
-    private suspend fun hasDifferentExistingTrim(changedTrimId: String): Boolean {
-        val existingTrim = trimRepository.getOne()
-        return existingTrim != null && existingTrim.trackId != changedTrimId
-    }
-
-    private fun replaceFreeTrim(trim: Trim) = viewModelScope.launch(Dispatchers.IO) {
-        trimRepository.deleteOne()
-        trimRepository.upsert(trim)
-    }
-
-    fun onTrimEditConfirmed() = pendingTrimChange?.let { viewModelScope.launch { replaceFreeTrim(it) }}
-    fun onTrimEditDismissed() {
-        pendingTrimChange = null
-        showEditConfirmationDialog.value = Event(false)
     }
 
     fun onTrimSliderRangeChanged(start: Float, end: Float) {
@@ -257,8 +238,8 @@ class TrimViewModel @Inject constructor(
         spotifyConnection.register(ProcessLifecycleOwner.get())
     }
 
-    fun forceConnect() {
-        SpotifyConnection.connect(true)
+    fun forceConnect(context: Context) {
+        SpotifyConnection.connect(context, true)
     }
 
     fun getConnectionStatus() : LiveData<ConnectionStatus> {
@@ -293,16 +274,24 @@ class TrimViewModel @Inject constructor(
         else resumeSpotify()
     }
 
-    fun onEditOnSpotifyClicked() = currentTrim.value?.let {
-        editingStateRepository.setEditingState(true)
-        viewModelScope.launch(Dispatchers.IO) {
+    val showEditBlockedDialog = MutableLiveData<Event<Boolean>>()
+    fun onEditOnSpotifyClicked() = viewModelScope.launch(Dispatchers.IO) {
+        val trim = currentTrim.value ?: return@launch
+        if (isPremium.value == false &&
+                trimRepository.getOnce(trim.trackId) == null &&
+                trimRepository.count() >= MAX_FREE_TRIMS) {
+            withContext(Dispatchers.Main) { showEditBlockedDialog.value = Event(true) }
+        } else {
+            withContext(Dispatchers.Main) {
+                editingStateRepository.setEditingState(true)
+            }
             spotifyDataRepository.switchToLocalDevice()
-            spotifyDataRepository.play(it.trackId)
+            spotifyDataRepository.play(trim.trackId)
             // Little hacky. Giving Spotify some extra time to let us know the track is playing
             delay(1000)
             withContext(Dispatchers.Main) {
                 setIsEditing(true)
-                if (it.start > 0) seekSpotifyTo(it.start)
+                if (trim.start > 0) seekSpotifyTo(trim.start)
             }
         }
     }

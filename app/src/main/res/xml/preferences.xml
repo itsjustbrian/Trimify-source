@@ -68,7 +68,7 @@
 
         <Preference
             app:key="version"
-            app:summary="Version \nCopyright 2020 Trimify"
+            app:summary="Version \nCopyright 2021 Trimify"
             android:selectable="false"/>
 
     </PreferenceCategory>

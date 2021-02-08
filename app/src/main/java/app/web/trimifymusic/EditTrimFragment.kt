@@ -1,12 +1,10 @@
 package app.web.trimifymusic
 
-import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.AnimationDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.media.Image
+import android.graphics.drawable.TransitionDrawable
 import android.os.Bundle
 import android.view.*
-import android.view.animation.Animation
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ImageView
@@ -16,18 +14,12 @@ import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import androidx.vectordrawable.graphics.drawable.Animatable2Compat
-import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.RangeSlider
 import com.google.android.material.slider.Slider
-import com.google.android.material.switchmaterial.SwitchMaterial
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+
 
 class EditTrimFragment : Fragment() {
 
@@ -78,6 +70,8 @@ class EditTrimFragment : Fragment() {
         val skipPreviousButton : Button = view.findViewById(R.id.skipPreviousButton)
         val rewindButton : Button = view.findViewById(R.id.rewindButton)
         val playbackDurationDisplay : TextView = view.findViewById(R.id.playbackDurationDisplay)
+        val selectSongMessage : TextView = view.findViewById(R.id.selectSongMessage)
+        val freeTrimsMessage : TextView = view.findViewById(R.id.freeTrimsMessage)
 
         trackName.isSelected = true
 
@@ -88,7 +82,8 @@ class EditTrimFragment : Fragment() {
             trimRangeSlider.setMinSeparationValue(trim.minRangeSeparation)
             trimRangeSlider.valueTo = trim.duration
             trimRangeSlider.setValues(trim.start, trim.end)
-            editOnSpotifyButton.visibility = if (trim.editingEnabled) View.VISIBLE else View.INVISIBLE
+            controlsMotionLayout.visibility = if (trim.editingEnabled) View.VISIBLE else View.INVISIBLE
+            selectSongMessage.visibility = if (trim.editingEnabled) View.GONE else View.VISIBLE
         }
 
         viewModel.trim.observe(viewLifecycleOwner) {
@@ -120,11 +115,12 @@ class EditTrimFragment : Fragment() {
             trackArtist.text = it.artist
         })
 
-        viewModel.albumImage.observe(viewLifecycleOwner, {
-            if (it == null) context?.let { context ->
-                albumCoverView.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.album_placeholder))
+        viewModel.albumImage.observe(viewLifecycleOwner, { image ->
+            if (image == null) context?.let { context ->
+                val placeholder = ContextCompat.getDrawable(context, R.drawable.album_placeholder)
+                albumCoverView.setImageDrawable(placeholder)
             }
-            else albumCoverView.setImageBitmap(it)
+            else albumCoverView.setImageBitmap(image)
         })
 
         trimRangeSlider.setLabelFormatter { value: Float ->
@@ -164,6 +160,7 @@ class EditTrimFragment : Fragment() {
             override fun onStartTrackingTouch(slider: Slider) {
                 viewModel.onPlaybackSliderStartTrackingTouch()
             }
+
             override fun onStopTrackingTouch(slider: Slider) {
                 viewModel.onPlaybackSliderChanged(slider.value)
             }
@@ -202,25 +199,26 @@ class EditTrimFragment : Fragment() {
             viewModel.onCurrentPlaybackSliderValueChanged(value)
         }
 
-        viewModel.showEditConfirmationDialog.observe(viewLifecycleOwner) { event ->
+        viewModel.showEditBlockedDialog.observe(viewLifecycleOwner) { event ->
             val showDialog = event.getContentIfNotHandled()
-            if (showDialog == true) showTrimEditConfirmationDialog()
-            else if (showDialog == false) viewModel.trim.value?.let { renderTrim(it) }
+            if (showDialog == true) showTrimEditBlockedDialog()
+        }
+
+        viewModel.isPremium.observe(viewLifecycleOwner) { premium ->
+            if (!premium) viewModel.trimCount.observe(viewLifecycleOwner) {
+                freeTrimsMessage.text = getString(R.string.free_trims_saved, it, MAX_FREE_TRIMS)
+            }
         }
 
         return view
     }
 
-    private fun showTrimEditConfirmationDialog() {
+    private fun showTrimEditBlockedDialog() {
         context?.let {
             MaterialAlertDialogBuilder(it)
-                    .setTitle(resources.getString(R.string.trim_edit_confirmation_dialog_title))
-                    .setMessage(resources.getString(R.string.trim_edit_confirmation_dialog_message))
-                    .setNeutralButton(resources.getString(R.string.cancel)) { _, _ -> }
-                    .setPositiveButton(resources.getString(R.string.accept)) { _, _ ->
-                        viewModel.onTrimEditConfirmed()
-                    }
-                    .setOnDismissListener { viewModel.onTrimEditDismissed() }
+                    .setTitle(resources.getString(R.string.trim_edit_blocked_dialog_title))
+                    .setMessage(resources.getString(R.string.trim_edit_blocked_dialog_message))
+                    .setPositiveButton(resources.getString(R.string.ok)) { _, _ -> }
                     .show()
         }
     }
