@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -198,6 +199,7 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     private fun startTrimmer() {
         stopTrimmer()
         trimmerJob = lifecycleScope.launch(Dispatchers.Default) {
+            withContext(Dispatchers.IO) { refreshTrim() }
             while (isActive) {
                 val playerState = spotifyDataRepository.getPlayerState()
                 if (playerState != null) {
@@ -214,6 +216,10 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
     }
 
     private fun stopTrimmer() = trimmerJob?.cancel()
+
+    private suspend fun refreshTrim() = lastPlayerState?.track?.uri?.let {
+        currentTrim = trimDao.getOnce(it)
+    }
 
     private suspend fun processPlayerState(playerState: PlayerState) {
 
@@ -389,7 +395,8 @@ class SpotifyControllerService : LifecycleService(), LifecycleObserver {
 
         builder.setContentIntent(pendingIntent)
                 .setContentTitle(getString(R.string.trimmer_notification_title))
-                .setSmallIcon(R.drawable.ic_trimmify_logo)
+                .setSmallIcon(R.drawable.ic_trimify_notification_icon)
+                .setColor(ContextCompat.getColor(this, R.color.colorAccent))
                 .setOngoing(true)
 
         return builder

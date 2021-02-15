@@ -89,20 +89,22 @@ class MainActivity : AppCompatActivity() {
             actionOnService(this, if (enabled) Actions.START else Actions.STOP)
         }
 
-        viewModel.getConnectionStatus().observe(this) {
-            if (it.error != null) navController.navigate(R.id.action_global_connectionErrorFragment)
-        }
-
         viewModel.isPremium.observe(this) {
             premiumButton.visibility = if (it) View.GONE else View.VISIBLE
         }
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             if (viewModel.isPremium.value == false) {
-                premiumButton.visibility =
-                        if (destination.id == R.id.premiumFragment) View.GONE
-                        else View.VISIBLE
+                premiumButton.visibility = when (destination.id) {
+                    R.id.premiumFragment -> View.GONE
+                    R.id.connectionErrorFragment -> View.GONE
+                    else -> View.VISIBLE
+                }
             }
+        }
+
+        viewModel.getConnectionStatus().observe(this) {
+            if (it.error != null) navController.navigate(R.id.action_global_connectionErrorFragment)
         }
 
         premiumButton.setOnClickListener {

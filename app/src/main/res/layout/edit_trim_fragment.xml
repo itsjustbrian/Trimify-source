@@ -113,6 +113,21 @@
             app:layout_constraintTop_toTopOf="@+id/pausePlayButton" />
 
         <Button
+            style="@style/CenterIcon"
+            android:id="@+id/doneButton"
+            android:layout_width="48dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="16dp"
+            android:backgroundTint="@color/colorAccent"
+            app:iconSize="28dp"
+            app:icon="@drawable/ic_done_24px"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.64"
+            app:layout_constraintStart_toEndOf="@id/rewindButton"
+            app:layout_constraintTop_toBottomOf="@id/playbackDurationDisplay"
+            app:layout_constraintBottom_toBottomOf="parent"/>
+
+        <Button
             android:id="@+id/pausePlayButton"
             style="@style/Widget.AppTheme.Button.IconButton"
             android:checkable="true"
@@ -264,6 +279,7 @@
 
     <app.web.trimifymusic.LiveUpdatesCheckbox
         android:id="@+id/liveUpdatesSwitch"
+        android:buttonTint="@color/live_checkbox_tint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/live_from_spotify"

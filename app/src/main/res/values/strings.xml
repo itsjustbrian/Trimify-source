@@ -22,7 +22,7 @@
     <string name="could_not_find_spotify_app_error_title">Spotify not installed</string>
     <string name="could_not_find_spotify_app_error_message">Trimify needs Spotify to be installed on this device to connect. Install Spotify and then try reconnecting</string>
     <string name="spotify_logged_out_error_title">Spotify not logged in</string>
-    <string name="spotify_logged_out_error_message">Spotify is not logged in on this device. Go to the Spotify app and log in and then try reconnecting</string>
+    <string name="spotify_logged_out_error_message">Spotify is not logged in to an account on this device. Go to the Spotify app and log in and then try reconnecting</string>
     <string name="spotify_user_auth_error_title">Trimify permission denied</string>
     <string name="spotify_user_auth_error_message">For Trimify to work, you need to authorize it to connect to and control Spotify. Reconnect and click "Accept" to grant Trimify permission</string>
     <string name="spotify_connect_unsupported_error_title">Spotify version out of date</string>
@@ -37,7 +37,7 @@
     <string name="skip">Skip</string>
     <string name="skipped">Skipped</string>
     <string name="playing_on_spotify">Playing on Spotify</string>
-    <string name="get_premium">Get premium</string>
+    <string name="get_premium">Get Premium</string>
     <string name="premium_title">Unlock unlimited trims with premium</string>
     <string name="premium_price">$1.99</string>
     <string name="one_time_purchase">/ one time purchase</string>
@@ -53,7 +53,7 @@
     <string name="welcome_title">Before you start trimming</string>
     <string name="welcome_message">Trimify needs to connect to your Spotify account to control the Spotify app on this device</string>
     <string name="connect_to_spotify">Connect to Spotify</string>
-    <string name="error_title">Spotify connection error</string>
+    <string name="error_title">Spotify Error</string>
     <string name="pending">Pending</string>
     <string name="help_center">Help Center</string>
     <string name="navigate_to_settings">Navigate to settings</string>

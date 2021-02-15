@@ -52,7 +52,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             startActivity(Intent(context, OssLicensesMenuActivity::class.java))
             true
         }
-        versionPreference?.summary = "Version ${BuildConfig.VERSION_NAME}\nCopyright 2020 Trimify"
+        versionPreference?.summary = "Version ${BuildConfig.VERSION_NAME}\nCopyright 2021 Trimify"
     }
 
     private fun navigateTo(navId: Int) = lifecycleScope.launch(Dispatchers.Main) {

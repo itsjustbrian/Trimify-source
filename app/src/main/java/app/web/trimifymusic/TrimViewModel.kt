@@ -59,7 +59,7 @@ class TrimViewModel @Inject constructor(
         if (isLive) savedStateTrim.value = null
         else {
             savedStateTrim.value = trimToSave ?: trimRepository.realtimeTrim.value
-            isEditing.value = false
+            setIsEditing(false)
         }
     }
 
@@ -112,7 +112,9 @@ class TrimViewModel @Inject constructor(
         var animationState: PlayerStateView? = null
         var pauseJob: Job? = null
 
-        fun startPauseTimerIfShould(playerStateView: PlayerStateView?, trim: Trim?) {
+        fun startPauseTimerIfShould() {
+            val playerStateView = value
+            val trim = trim
             if (playerStateView == null || trim == null || isEditing.value != true) return
             val currentPosition = playerStateView.playbackPosition.toLong()
             pauseJob?.cancel()
@@ -128,7 +130,7 @@ class TrimViewModel @Inject constructor(
             }
         }
 
-        fun animationTick(currentState: PlayerStateView, animator: Animator, deltaTime: Long) : PlayerStateView {
+        fun positionAnimationTick(currentState: PlayerStateView, animator: Animator, deltaTime: Long) : PlayerStateView {
             val currentPosition: Float = currentState.playbackPosition
             val limit: Float = currentState.trackDuration
             var newPosition = currentPosition + deltaTime
@@ -139,16 +141,22 @@ class TrimViewModel @Inject constructor(
             return currentState.copy(playbackPosition = newPosition, trackDuration = limit)
         }
 
-        fun startAnimationFromState(playerState: PlayerState?) {
+        fun startPositionAnimationFromState(playerState: PlayerState) {
             if (playbackPositionAnimator.isRunning) playbackPositionAnimator.cancel()
             animationState = PlayerStateView(playerState)
             playbackPositionAnimator.start()
         }
 
+        fun startPositionAnimatorIfShould(playerState: PlayerState?) {
+            if (playerState == null) return
+            if (playerState.isPaused) playbackPositionAnimator.cancel()
+            else startPositionAnimationFromState(playerState)
+        }
+
         init {
             playbackPositionAnimator.setTimeListener { animator, _, deltaTime ->
                 animationState?.let {
-                    val newState = animationTick(it, animator, deltaTime)
+                    val newState = positionAnimationTick(it, animator, deltaTime)
                     animationState = newState
                     value = newState
                 }
@@ -156,23 +164,18 @@ class TrimViewModel @Inject constructor(
 
             addSource(spotifyDataRepository.realtimePlayerState) {
                 value = PlayerStateView(it)
-                startPauseTimerIfShould(value, trim)
-                if (it?.track != null) {
-                    if (it.isPaused) playbackPositionAnimator.cancel()
-                    else startAnimationFromState(it)
-                }
+                startPauseTimerIfShould()
+                startPositionAnimatorIfShould(it)
             }
 
             addSource(currentTrim) {
                 trim = it
-                startPauseTimerIfShould(value, trim)
+                startPauseTimerIfShould()
             }
 
             addSource(isEditing) {
-                if (!it) {
-                    playbackPositionAnimator.cancel()
-                    pauseJob?.cancel()
-                }
+                if (it) startPauseTimerIfShould()
+                else pauseJob?.cancel()
             }
         }
     }
@@ -197,6 +200,8 @@ class TrimViewModel @Inject constructor(
         isLive.removeObserver(dummyObserver)
     }
 
+    val trimBadgeVisible = MutableLiveData<Boolean>()
+
     private fun onTrimChanged(trim: Trim) = viewModelScope.launch(Dispatchers.IO) {
         var start = trim.start
         var end = trim.end
@@ -206,10 +211,13 @@ class TrimViewModel @Inject constructor(
         if (start < 0) start = 0
         if (end >= durationToNearestSecond) end = trim.duration
 
-        if (start == 0L && end == trim.duration && !trim.skip)
+        if (start == 0L && end == trim.duration && !trim.skip) {
             trimRepository.delete(trim)
+            withContext(Dispatchers.Main) { trimBadgeVisible.value = false }
+        }
         else {
             trimRepository.upsert(trim)
+            withContext(Dispatchers.Main) { trimBadgeVisible.value = true }
         }
     }
 
@@ -228,10 +236,6 @@ class TrimViewModel @Inject constructor(
 
     fun onTrimSkipChanged(skipEnabled: Boolean) = currentTrim.value?.let {
         onTrimChanged(it.copy(skip = skipEnabled))
-    }
-
-    fun setControllerEnabled(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
-        settingsRepository.setSetting(Settings.CONTROLLER_ENABLED, enabled)
     }
 
     fun registerSpotifyConnection() {
@@ -269,6 +273,10 @@ class TrimViewModel @Inject constructor(
         }
     }
 
+    fun onTrimListNavigation() {
+        trimBadgeVisible.value = false
+    }
+
     fun onPlayPauseChanged(isPaused: Boolean) {
         if (isPaused) pauseSpotify()
         else resumeSpotify()
@@ -276,23 +284,22 @@ class TrimViewModel @Inject constructor(
 
     val showEditBlockedDialog = MutableLiveData<Event<Boolean>>()
     fun onEditOnSpotifyClicked() = viewModelScope.launch(Dispatchers.IO) {
-        val trim = currentTrim.value ?: return@launch
+        val trimToEdit = currentTrim.value ?: return@launch
+        val liveTrackId = trimRepository.realtimeTrim.value?.trackId
         if (isPremium.value == false &&
-                trimRepository.getOnce(trim.trackId) == null &&
+                trimRepository.getOnce(trimToEdit.trackId) == null &&
                 trimRepository.count() >= MAX_FREE_TRIMS) {
             withContext(Dispatchers.Main) { showEditBlockedDialog.value = Event(true) }
         } else {
-            withContext(Dispatchers.Main) {
-                editingStateRepository.setEditingState(true)
-            }
+            withContext(Dispatchers.Main) { editingStateRepository.setEditingState(true) }
             spotifyDataRepository.switchToLocalDevice()
-            spotifyDataRepository.play(trim.trackId)
-            // Little hacky. Giving Spotify some extra time to let us know the track is playing
-            delay(1000)
-            withContext(Dispatchers.Main) {
-                setIsEditing(true)
-                if (trim.start > 0) seekSpotifyTo(trim.start)
+            if (liveTrackId != trimToEdit.trackId) {
+                spotifyDataRepository.play(trimToEdit.trackId)
+                // Little hacky. Giving Spotify some extra time to let us know the track is playing
+                delay(1000)
+                if (trimToEdit.start > 0) seekSpotifyTo(trimToEdit.start)
             }
+            withContext(Dispatchers.Main) { setIsEditing(true) }
         }
     }
 
@@ -306,6 +313,19 @@ class TrimViewModel @Inject constructor(
 
     fun onPlaybackSliderChanged(value: Float) {
         seekSpotifyTo(value.toLong())
+    }
+
+    fun onDoneButtonClicked() {
+        setIsEditing(false)
+    }
+
+    fun handleBackPressed() {
+        if (isEditing.value == true) setIsEditing(false)
+        if (isLive.value == false) setIsLive(true)
+    }
+
+    val backPressedEnabled = CombinedLiveData(isLive, isEditing) { isLive, isEditing ->
+        isEditing == true || isLive == false
     }
 
     private fun resumeSpotify() = viewModelScope.launch(Dispatchers.IO) { spotifyDataRepository.resume() }

@@ -1,19 +1,14 @@
 package app.web.trimifymusic
 
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.TransitionDrawable
 import android.os.Bundle
 import android.view.*
-import android.widget.Button
-import android.widget.CheckBox
-import android.widget.ImageView
-import android.widget.TextView
+import android.widget.*
 import androidx.activity.addCallback
 import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -24,6 +19,7 @@ import com.google.android.material.slider.Slider
 class EditTrimFragment : Fragment() {
 
     private val viewModel: TrimViewModel by activityViewModels()
+    private lateinit var navController: NavController
 
     private lateinit var pausePlayButton: MaterialButton
     private lateinit var incrementStartTimeButton: Button
@@ -36,18 +32,19 @@ class EditTrimFragment : Fragment() {
     private lateinit var playbackSeekSlider : Slider
     private lateinit var playbackPositionDisplay : TextView
     private lateinit var liveBlinkerSwitch: LiveUpdatesCheckbox
+    private lateinit var newTrimBadge: View
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.edit_trim_fragment, container, false)
-        val navController = findNavController()
+        navController = findNavController()
 
         if (!viewModel.welcomePageShown) {
             navController.navigate(R.id.action_editTrimFragment_to_welcomeFragment)
             return view
         } else viewModel.registerSpotifyConnection()
 
-        val callback = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
-            viewModel.setIsLive(true)
+        val backPressedCallback = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            viewModel.handleBackPressed()
         }
 
         pausePlayButton = view.findViewById(R.id.pausePlayButton)
@@ -72,6 +69,7 @@ class EditTrimFragment : Fragment() {
         val playbackDurationDisplay : TextView = view.findViewById(R.id.playbackDurationDisplay)
         val selectSongMessage : TextView = view.findViewById(R.id.selectSongMessage)
         val freeTrimsMessage : TextView = view.findViewById(R.id.freeTrimsMessage)
+        val doneButton: Button = view.findViewById(R.id.doneButton)
 
         trackName.isSelected = true
 
@@ -128,16 +126,17 @@ class EditTrimFragment : Fragment() {
         }
 
         viewModel.isLive.observe(viewLifecycleOwner, { isLive ->
-            callback.isEnabled = !isLive
             liveBlinkerSwitch.isChecked = isLive
-//            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-//                liveBlinkerSwitch.renderCheckedState()
         })
 
         controlsMotionLayout.progress = if (viewModel.isEditing.value == true) 1F else 0F
         viewModel.isEditing.observe(viewLifecycleOwner) {
             if (it) controlsMotionLayout.transitionToEnd()
             else controlsMotionLayout.transitionToStart()
+        }
+
+        viewModel.backPressedEnabled.observe(viewLifecycleOwner) {
+            backPressedCallback.isEnabled = it
         }
 
         editOnSpotifyButton.setOnClickListener {
@@ -154,6 +153,10 @@ class EditTrimFragment : Fragment() {
 
         rewindButton.setOnClickListener {
             viewModel.onRewindButtonClicked()
+        }
+
+        doneButton.setOnClickListener {
+            viewModel.onDoneButtonClicked()
         }
 
         playbackSeekSlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
@@ -204,6 +207,10 @@ class EditTrimFragment : Fragment() {
             if (showDialog == true) showTrimEditBlockedDialog()
         }
 
+        viewModel.trimBadgeVisible.observe(viewLifecycleOwner) {
+            newTrimBadge.visibility = if (it) View.VISIBLE else View.GONE
+        }
+
         viewModel.isPremium.observe(viewLifecycleOwner) { premium ->
             if (!premium) viewModel.trimCount.observe(viewLifecycleOwner) {
                 freeTrimsMessage.text = getString(R.string.free_trims_saved, it, MAX_FREE_TRIMS)
@@ -230,6 +237,22 @@ class EditTrimFragment : Fragment() {
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
-        menu.findItem(R.id.action_editTrimFragment_to_trimsListFragment).isVisible = true
+        val trimsListItem = menu.findItem(R.id.action_editTrimFragment_to_trimsListFragment)
+        newTrimBadge = trimsListItem.actionView.findViewById(R.id.list_badge) as View
+        trimsListItem.isVisible = true
+        trimsListItem.actionView.setOnClickListener {
+            onOptionsItemSelected(trimsListItem)
+        }
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.action_editTrimFragment_to_trimsListFragment -> {
+                viewModel.onTrimListNavigation()
+                navController.navigate(R.id.action_editTrimFragment_to_trimsListFragment)
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+        return true
     }
 }

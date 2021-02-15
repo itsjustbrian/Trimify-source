@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import android.widget.CompoundButton
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatCheckBox
+import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.widget.CompoundButtonCompat
 import androidx.vectordrawable.graphics.drawable.Animatable2Compat
@@ -55,10 +56,12 @@ class LiveUpdatesCheckbox : MaterialCheckBox {
 
     private fun renderCheckedState(checked: Boolean) {
         if (checked) {
+            isEnabled = false
             buttonDrawable = blinkAnimation
             blinkAnimation?.start()
             setTextColor(Color.argb(255,255,255,255))
         } else {
+            isEnabled = true
             buttonDrawable = blinkAnimationOff
             blinkAnimation?.stop()
             setTextColor(Color.argb(97,255,255,255)) // Disabled opacity

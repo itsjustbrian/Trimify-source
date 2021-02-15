@@ -11,3 +11,5 @@
 /captures
 .externalNativeBuild
 firebase-debug.log
+/app/google-services.json
+/app/debug/*.aab

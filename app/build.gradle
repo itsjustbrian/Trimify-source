@@ -12,8 +12,8 @@ android {
         applicationId "app.web.trimifymusic"
         minSdkVersion 21
         targetSdkVersion 29
-        versionCode 5
-        versionName "0.3.3"
+        versionCode 8
+        versionName "1.0.1-beta"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         javaCompileOptions {
             annotationProcessorOptions {
@@ -31,6 +31,7 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             manifestPlaceholders = [backupEnabled : "true"]
+            ndk.debugSymbolLevel 'FULL'
         }
     }
 
